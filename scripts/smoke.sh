@@ -83,8 +83,8 @@ expect_module health
 expect_jq 'name_en 是 CyreneAPI' '.name_en == "CyreneAPI"'
 expect_jq 'name 是 昔枢' '.name == "昔枢"'
 expect_jq 'version 非空' '.version | type == "string" and length > 0'
-expect_jq 'modules 四个开关齐全且 almanac=false' \
-  '(.modules | keys == ["almanac","quote","time","weather"]) and .modules.almanac == false'
+expect_jq 'modules 四个开关齐全且 almanac=true' \
+  '(.modules | keys == ["almanac","quote","time","weather"]) and .modules.almanac == true'
 expect_jq 'time 是带偏移的 RFC3339' '.time | test("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}[+-]\\d{2}:\\d{2}$")'
 if [ "$CACHE" = "no-store" ]; then ok 'Cache-Control = no-store'; else bad "Cache-Control 期望 no-store，实际 ${CACHE:-<空>}"; fi
 
@@ -170,11 +170,25 @@ expect_jq 'daily=1 带 36 字符的 daily_uuid' '.daily_uuid | type == "string" 
 
 # ---------------------------------------------------------------- 7. almanac
 section '7. GET /v1/almanac'
-req '/v1/almanac'
-expect_status 501 'almanac 恒返回 501'
+req '/v1/almanac' --data-urlencode 'date=2026-10-30'
+expect_status 200 'almanac 返回 200'
 expect_module almanac
-expect_jq 'error.code = module_disabled' '.error.code == "module_disabled"'
-expect_jq '错误体三字段齐全' '(.error | keys) == ["code","hint","message"]'
+if [ "$CACHE" = "public, max-age=3600" ]; then ok 'Cache-Control = public, max-age=3600'; else bad "Cache-Control 期望 public, max-age=3600，实际 ${CACHE:-<空>}"; fi
+expect_jq 'date 回显 2026-10-30' '.date == "2026-10-30"'
+expect_jq '农历九月廿一、丙午年、生肖马' \
+  '.lunar.year == "丙午" and .lunar.month == "九月" and .lunar.day == "廿一" and .zodiac == "马"'
+expect_jq '三柱干支 = 丙午/戊戌/丁丑' \
+  '.ganzhi.year == "丙午" and .ganzhi.month == "戊戌" and .ganzhi.day == "丁丑"'
+expect_jq '当前节气 = 霜降 且今天不是节气日' '.solar_term == "霜降" and .jieqi_today == false'
+expect_jq '宜忌各有内容' '.yi | length > 0'
+expect_jq '忌数组也是数组' '.ji | length > 0'
+expect_jq 'weekday_zh = 星期五' '.weekday_zh == "星期五"'
+expect_jq 'source = lunar-rs' '.source == "lunar-rs"'
+
+req '/v1/almanac' --data-urlencode 'date=2026-02-30'
+expect_status 400 '非法日期 2026-02-30 返回 400'
+expect_module almanac
+expect_jq 'error.code = bad_request' '.error.code == "bad_request"'
 
 # ---------------------------------------------------------------- 8. CORS
 section '8. CORS（任意来源都能调）'
@@ -216,10 +230,66 @@ if [[ "$BODY" == *"<linearGradient"* && "$BODY" == *"#ff6ad9"* && "$BODY" == *"#
 else
   bad 'theme=cyrene 缺少 linearGradient 或色标'
 fi
+if [[ "$BODY" == *"<rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/>"* ]]; then
+  ok 'theme=cyrene 背景仍是纯白'
+else
+  bad 'theme=cyrene 的背景 rect 应是 #ffffff'
+fi
+if [[ "$BODY" == *"fill=\"url(#cyrene)\""* ]]; then
+  ok '码点 path 用渐变上色'
+else
+  bad '码点 path 的 fill 应是 url(#cyrene)'
+fi
 
 req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'theme=abc'
 expect_status 400 '非法 theme 返回 400'
 expect_module image
+expect_jq 'error.code = bad_request' '.error.code == "bad_request"'
+
+# ---------------------------------------------------------------- 10. 第二批本地工具
+section '10. GET /v1/pinyin'
+req '/v1/pinyin' --data-urlencode 'text=南岸区'
+expect_status 200 'pinyin 返回 200'
+expect_module pinyin
+expect_jq 'full 风格 = nan an qu' '.pinyin == "nan an qu" and .style == "full"'
+req '/v1/pinyin' --data-urlencode 'text=南岸区' --data-urlencode 'style=initials'
+expect_jq 'initials 风格 = naq' '.pinyin == "naq"'
+req '/v1/pinyin' --data-urlencode 'text=南岸区' --data-urlencode 'style=abc'
+expect_status 400 '非法 style 返回 400'
+expect_jq 'error.code = bad_request' '.error.code == "bad_request"'
+
+section '11. GET /v1/text/count'
+req '/v1/text/count' --data-urlencode 'text=南岸区 hello 2026'
+expect_status 200 '字数统计返回 200'
+expect_module text
+expect_jq '汉字 3、字母 5、数字 4、单词 5' '.hanzi == 3 and .letters == 5 and .digits == 4 and .words == 5'
+expect_jq '总字符 14、非空白 12' '.chars == 14 and .chars_no_space == 12'
+expect_jq '阅读时长大于 0' '.reading_seconds > 0 and .reading_minutes > 0'
+req '/v1/text/count'
+expect_status 400 '缺少 text 返回 400'
+
+section '12. GET /v1/convert/units'
+req '/v1/convert/units' --data-urlencode 'value=1' --data-urlencode 'from=km' --data-urlencode 'to=mile' --data-urlencode 'kind=length'
+expect_status 200 '单位换算返回 200'
+expect_module convert
+expect_jq '1km = 0.621371192237 mile' '.result > 0.621 and .result < 0.622 and .from_name == "公里"'
+req '/v1/convert/units' --data-urlencode 'value=100' --data-urlencode 'from=c' --data-urlencode 'to=f' --data-urlencode 'kind=temperature'
+expect_jq '100℃ = 212℉' '.result == 212'
+req '/v1/convert/units' --data-urlencode 'value=1' --data-urlencode 'from=parsec' --data-urlencode 'to=m' --data-urlencode 'kind=length'
+expect_status 400 '未知单位返回 400'
+expect_jq 'hint 列出该类支持的单位' '.error.hint | test("length 支持 m、km")'
+
+section '13. GET /v1/color'
+req '/v1/color' --data-urlencode 'value=#ff6ad9'
+expect_status 200 '颜色解析返回 200'
+expect_module color
+expect_jq 'hex/rgb 两份都在' '.hex == "#ff6ad9" and .rgb == {"r":255,"g":106,"b":217}'
+expect_jq 'hsl/hsv 两份都在' '.hsl.h == 315.3 and .hsv.v == 100'
+expect_jq '亮度与深浅' '.luminance > 0 and .brightness == 163 and .is_dark == false'
+req '/v1/color' --data-urlencode 'value=红' --data-urlencode 'to=rgb'
+expect_jq '中文色名 红 = #ff0000 且 name=red' '.hex == "#ff0000" and .name == "red" and .text == "rgb(255, 0, 0)"'
+req '/v1/color' --data-urlencode 'value=not-a-color'
+expect_status 400 '非法颜色返回 400'
 expect_jq 'error.code = bad_request' '.error.code == "bad_request"'
 
 # ---------------------------------------------------------------- 汇总

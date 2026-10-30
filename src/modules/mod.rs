@@ -5,11 +5,14 @@ use axum::{extract::{ConnectInfo, Request, State}, http::{header, HeaderValue, M
 
 use crate::{error::ApiError, state::AppState, web};
 
+pub mod almanac;
+pub mod color;
 pub mod convert;
 pub mod district;
 pub mod health;
 pub mod image;
 pub mod misc;
+pub mod pinyin;
 pub mod quote;
 pub mod text;
 pub mod time;
@@ -22,29 +25,38 @@ pub fn app(state: Arc<AppState>) -> Router {
         .route("/v1/time", get(time::get))
         .route("/v1/weather", get(weather::get))
         .route("/v1/quote", get(quote::get))
-        .route("/v1/almanac", get(almanac))
+        .route("/v1/almanac", get(almanac::get))
         .route("/v1/openapi.json", get(openapi))
         // 第一批本地工具：纯计算，无上游。
         .route("/v1/text/base64", get(text::base64))
         .route("/v1/text/hash", get(text::hash))
+        .route("/v1/text/count", get(text::count))
         .route("/v1/convert/json", get(convert::json))
+        .route("/v1/convert/units", get(convert::units))
         .route("/v1/time/convert", get(time_convert::convert))
         .route("/v1/misc/date-diff", get(misc::date_diff))
         .route("/v1/misc/random", get(misc::random))
         .route("/v1/image/qrcode", get(image::qrcode))
         .route("/v1/district", get(district::get))
+        .route("/v1/pinyin", get(pinyin::get))
+        .route("/v1/color", get(color::get))
         // 挂相同 handler，而非重定向；查询参数和响应逻辑完全共用。
         .route("/api/v1/time", get(time::get))
         .route("/api/v1/weather", get(weather::get))
         .route("/api/v1/quote", get(quote::get))
+        .route("/api/v1/almanac", get(almanac::get))
         .route("/api/v1/text/base64", get(text::base64))
         .route("/api/v1/text/hash", get(text::hash))
+        .route("/api/v1/text/count", get(text::count))
         .route("/api/v1/convert/json", get(convert::json))
+        .route("/api/v1/convert/units", get(convert::units))
         .route("/api/v1/time/convert", get(time_convert::convert))
         .route("/api/v1/misc/date-diff", get(misc::date_diff))
         .route("/api/v1/misc/random", get(misc::random))
         .route("/api/v1/image/qrcode", get(image::qrcode))
         .route("/api/v1/district", get(district::get))
+        .route("/api/v1/pinyin", get(pinyin::get))
+        .route("/api/v1/color", get(color::get))
         // /v1 与 /api/v1 下的未知路径仍然只给统一 JSON 错误体，不落到落地页。
         .route("/v1/{*rest}", get(not_found))
         .route("/api/v1/{*rest}", get(not_found))
@@ -82,8 +94,6 @@ fn allow_cors(headers: &mut axum::http::HeaderMap) {
     headers.insert(header::ACCESS_CONTROL_MAX_AGE, HeaderValue::from_static("86400"));
 }
 
-async fn almanac() -> ApiError { ApiError::ModuleDisabled }
-
 async fn openapi() -> &'static str {
     include_str!("../../assets/openapi.json")
 }
@@ -104,11 +114,14 @@ fn module_for(path: &str) -> &'static str {
         "/v1/time" | "/api/v1/time" => "time",
         "/v1/weather" | "/api/v1/weather" => "weather",
         "/v1/quote" | "/api/v1/quote" => "quote",
-        "/v1/almanac" => "almanac",
+        "/v1/almanac" | "/api/v1/almanac" => "almanac",
         "/v1/openapi.json" => "openapi",
         // 本地工具按工具类别分桶；/api/v1 兼容路径与 /v1 共用同一个桶。
-        "/v1/text/base64" | "/api/v1/text/base64" | "/v1/text/hash" | "/api/v1/text/hash" => "text",
-        "/v1/convert/json" | "/api/v1/convert/json" => "convert",
+        "/v1/text/base64" | "/api/v1/text/base64" | "/v1/text/hash" | "/api/v1/text/hash"
+        | "/v1/text/count" | "/api/v1/text/count" => "text",
+        "/v1/convert/json" | "/api/v1/convert/json" | "/v1/convert/units" | "/api/v1/convert/units" => "convert",
+        "/v1/pinyin" | "/api/v1/pinyin" => "pinyin",
+        "/v1/color" | "/api/v1/color" => "color",
         "/v1/time/convert" | "/api/v1/time/convert" => "time",
         "/v1/misc/date-diff" | "/api/v1/misc/date-diff" | "/v1/misc/random" | "/api/v1/misc/random" => "misc",
         "/v1/image/qrcode" | "/api/v1/image/qrcode" => "image",
@@ -149,6 +162,7 @@ pub fn enabled(state: &AppState, module: &str) -> Result<(), ApiError> {
         "time" => state.config.modules.time,
         "weather" => state.config.modules.weather,
         "quote" => state.config.modules.quote,
+        "almanac" => state.config.modules.almanac,
         _ => false,
     };
     if enabled { Ok(()) } else { Err(ApiError::ModuleDisabled) }

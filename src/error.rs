@@ -76,7 +76,7 @@ impl IntoResponse for ApiError {
             Self::Invalid(message, hint) => (message.as_str(), *hint),
             Self::RateLimited { .. } => ("超出请求限制", "请 1 分钟后再试"),
             Self::Upstream(message) => (*message, "天气上游暂时不可用，请稍后重试"),
-            Self::ModuleDisabled => ("模块未启用", "请查看 /v1/health；almanac 在 v1 尚未实现"),
+            Self::ModuleDisabled => ("模块未启用", "请查看 /v1/health 的 modules 开关，或联系维护者打开"),
             Self::Internal => ("内部错误", "请稍后重试"),
         };
         let body = Envelope { error: ErrorBody { code: self.code(), message: message.to_string(), hint } };

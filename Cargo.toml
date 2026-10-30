@@ -35,6 +35,10 @@ sha1 = "0.10"
 sha2 = "0.10"
 qrcodegen = "1.8"
 hmac = "0.12"
+# 农历/节气/宜忌：寿星天文历算法，零第三方运行时依赖，musl 静态编译无障碍。
+lunar-rs = "1.0.0-rc1"
+# 汉字转拼音：自带字典，纯本地。
+pinyin = "0.11"
 
 [dev-dependencies]
 tempfile = "3"

@@ -11,16 +11,15 @@ const MAX_TEXT_BYTES: usize = 512;
 /// 标准静默区：4 个模块，保证扫码器能定位。
 const BORDER: i32 = 4;
 
-/// `theme=cyrene` 的背景：桃粉到天蓝，从左到右。
-/// 深灰蓝的码点在两端都有 6.6:1 以上的对比度，扫描器读得稳。
+/// `theme=cyrene`：白底不变，**码点本身**用桃粉到天蓝的渐变上色（90deg，从左到右）。
+/// 渐变用 `objectBoundingBox` 默认单位，正好铺在码点 path 的包围盒上。
 const CYRENE_DEFS: &str = concat!(
     "<defs><linearGradient id=\"cyrene\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">",
     "<stop offset=\"0\" stop-color=\"#ff6ad9\"/>",
     "<stop offset=\"1\" stop-color=\"#72afec\"/>",
     "</linearGradient></defs>"
 );
-const CYRENE_BACKGROUND: &str = "url(#cyrene)";
-const CYRENE_INK: &str = "#1b1b2f";
+const CYRENE_INK: &str = "url(#cyrene)";
 
 /// 把布尔矩阵拼成单条 path：同一行连续暗块合并成一个矩形，体积远小于逐模块。
 fn path_data(qr: &QrCode) -> String {
@@ -58,11 +57,11 @@ pub async fn qrcode(RawQuery(raw): RawQuery) -> Result<Response, ApiError> {
     if !format.eq_ignore_ascii_case("svg") {
         return Err(ApiError::BadRequest("format 不支持", "v1 仅支持 format=svg"));
     }
-    // 缺省 default：输出与加 theme 之前逐字节一致。
+    // 缺省 default：输出与加 theme 之前逐字节一致（白底黑码）。
     let theme = params.one("theme")?.unwrap_or("default");
-    let (defs, background, ink) = match theme {
-        "default" => ("", "#ffffff", "#000000"),
-        "cyrene" => (CYRENE_DEFS, CYRENE_BACKGROUND, CYRENE_INK),
+    let (defs, ink) = match theme {
+        "default" => ("", "#000000"),
+        "cyrene" => (CYRENE_DEFS, CYRENE_INK),
         _ => return Err(ApiError::BadRequest("theme 不支持", "theme 仅支持 default 或 cyrene")),
     };
     let qr = QrCode::encode_text(text, QrCodeEcc::Medium).map_err(|_| {
@@ -74,13 +73,12 @@ pub async fn qrcode(RawQuery(raw): RawQuery) -> Result<Response, ApiError> {
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{size}\" height=\"{size}\" ",
             "viewBox=\"0 0 {total} {total}\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"QR code\">",
             "{defs}",
-            "<rect width=\"100%\" height=\"100%\" fill=\"{background}\"/>",
+            "<rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/>",
             "<path d=\"{path}\" fill=\"{ink}\"/></svg>\n"
         ),
         size = size,
         total = total,
         defs = defs,
-        background = background,
         path = path_data(&qr),
         ink = ink
     );

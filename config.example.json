@@ -1,7 +1,7 @@
 {
   "listen": "127.0.0.1:9094",
   "default_tz": "Asia/Shanghai",
-  "modules": {"time": true, "weather": true, "quote": true, "almanac": false},
+  "modules": {"time": true, "weather": true, "quote": true, "almanac": true},
   "weather": {
     "upstream": "https://weatherapi.market.xiaomi.com/wtr-v3/weather/all",
     "app_key": "weather20151024",
@@ -24,7 +24,10 @@
       "convert": 30,
       "misc": 30,
       "image": 30,
-      "district": 30
+      "district": 30,
+      "pinyin": 30,
+      "color": 30,
+      "almanac": 20
     }
   },
   "log_level": "info"

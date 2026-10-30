@@ -712,11 +712,15 @@ async fn time_almanac_and_openapi_shapes() {
     assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
     assert_eq!(body["error"]["code"], "bad_request");
 
-    // almanac 恒 501。
-    let (status, body, headers) = get_json(&format!("{url}/v1/almanac")).await;
-    assert_eq!(status, reqwest::StatusCode::NOT_IMPLEMENTED);
-    assert_eq!(body["error"]["code"], "module_disabled");
+    // almanac：默认时区的今天，农历/干支/节气都能算出来；宜忌一天不变，允许共享缓存。
+    let (status, almanac, headers) = get_json(&format!("{url}/v1/almanac")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
     assert_eq!(headers["x-xishu-module"], "almanac");
+    assert_eq!(headers[header::CACHE_CONTROL], "public, max-age=3600");
+    assert_eq!(almanac["timezone"], "Asia/Shanghai");
+    assert_eq!(almanac["source"], "lunar-rs");
+    assert_eq!(almanac["weekday_zh"].as_str().unwrap().chars().count(), 3);
+    assert!(almanac["lunar"]["text"].as_str().unwrap().contains("年"));
 
     // health 的模块状态。
     let (status, health, _) = get_json(&format!("{url}/v1/health")).await;
@@ -724,7 +728,7 @@ async fn time_almanac_and_openapi_shapes() {
     assert_eq!(health["modules"]["time"], true);
     assert_eq!(health["modules"]["weather"], true);
     assert_eq!(health["modules"]["quote"], true);
-    assert_eq!(health["modules"]["almanac"], false);
+    assert_eq!(health["modules"]["almanac"], true);
     assert_eq!(health["version"], env!("CARGO_PKG_VERSION"));
 
     // openapi 静态文档可用且是 3.1。
@@ -1110,7 +1114,7 @@ async fn qrcode_theme_keeps_default_bytes_and_paints_cyrene_gradient() {
     assert!(svg.contains("<path d=\"M4 4"), "default 应保留 4 模块静默区");
     assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml; charset=utf-8");
 
-    // cyrene：<defs> 渐变 + 两个色标，背景铺满，码点深灰蓝，静默区不动。
+    // cyrene：白底不动，码点 path 本身用渐变；<defs> 里是 90deg 的桃粉→天蓝。
     let themed_query = q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "320"), ("theme", "cyrene")]);
     let (status, headers, bytes) = get_bytes(&format!("{url}/v1/image/qrcode?{themed_query}")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
@@ -1124,9 +1128,10 @@ async fn qrcode_theme_keeps_default_bytes_and_paints_cyrene_gradient() {
     for stop in ["<stop offset=\"0\" stop-color=\"#ff6ad9\"/>", "<stop offset=\"1\" stop-color=\"#72afec\"/>"] {
         assert!(themed.contains(stop), "cyrene 缺少色标 {stop}：{themed}");
     }
-    assert!(themed.contains("fill=\"url(#cyrene)\""), "背景应引用渐变：{themed}");
-    assert!(themed.contains("fill=\"#1b1b2f\""), "cyrene 码点应是深灰蓝：{themed}");
-    assert!(!themed.contains("#ffffff"), "cyrene 不应再有纯白背景：{themed}");
+    assert!(themed.contains("<rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/>"), "cyrene 背景必须仍是纯白：{themed}");
+    assert!(themed.contains("fill=\"url(#cyrene)\""), "码点应引用渐变：{themed}");
+    assert!(!themed.contains("fill=\"url(#cyrene)\"/><path"), "渐变不能铺在背景 rect 上：{themed}");
+    assert!(!themed.contains("#1b1b2f"), "白底方案里不该再有深灰蓝码点：{themed}");
     assert!(themed.contains("<path d=\"M4 4"), "cyrene 仍应保留 4 模块静默区");
 
     // 非法 theme → 400，且 CORS 头照样在。
@@ -1207,6 +1212,11 @@ async fn new_tools_are_rate_limited_per_module() {
         (format!("/v1/misc/random?{}", q(&[("type", "int")])), "misc"),
         (format!("/v1/image/qrcode?{}", q(&[("text", "hi")])), "image"),
         (format!("/v1/district?{}", q(&[("query", "南岸")])), "district"),
+        (format!("/v1/text/count?{}", q(&[("text", "hi")])), "text"),
+        (format!("/v1/convert/units?{}", q(&[("value", "1"), ("from", "m"), ("to", "km")])), "convert"),
+        (format!("/v1/pinyin?{}", q(&[("text", "你好")])), "pinyin"),
+        (format!("/v1/color?{}", q(&[("value", "red")])), "color"),
+        (format!("/v1/almanac?{}", q(&[("date", "2026-10-30")])), "almanac"),
     ];
 
     for (path, module) in cases {
@@ -1256,7 +1266,7 @@ async fn openapi_tags_cover_every_operation() {
     let (status, spec, _) = get_json(&format!("{url}/v1/openapi.json")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
 
-    let allowed = ["time", "weather", "quote", "text", "convert", "misc", "network"];
+    let allowed = ["time", "weather", "quote", "text", "convert", "misc", "network", "almanac"];
     let tags = spec["tags"].as_array().expect("顶层 tags 应是数组");
     assert_eq!(tags.len(), allowed.len(), "落地页按 tags 分组，slug 集合必须固定");
     for tag in tags {
@@ -1271,14 +1281,19 @@ async fn openapi_tags_cover_every_operation() {
         ("/v1/time", "time"),
         ("/v1/weather", "weather"),
         ("/v1/quote", "quote"),
+        ("/v1/almanac", "almanac"),
         ("/v1/text/base64", "text"),
         ("/v1/text/hash", "text"),
+        ("/v1/text/count", "text"),
         ("/v1/convert/json", "convert"),
+        ("/v1/convert/units", "convert"),
         ("/v1/time/convert", "time"),
         ("/v1/misc/date-diff", "misc"),
         ("/v1/misc/random", "misc"),
         ("/v1/image/qrcode", "convert"),
         ("/v1/district", "misc"),
+        ("/v1/pinyin", "text"),
+        ("/v1/color", "convert"),
     ];
     for (path, tag) in expected {
         let operation = &spec["paths"][path]["get"];
@@ -1335,6 +1350,190 @@ async fn openapi_tags_cover_every_operation() {
     }
 }
 
+// ---------------------------------------------------------------- 农历与第二批本地工具
+
+/// 农历：日期/干支/生肖/节气/宜忌都必须来自 lunar-rs 的真实算法，且 /api/v1 完全等价。
+#[tokio::test]
+async fn almanac_serves_lunar_fields_and_rejects_bad_input() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+
+    let body = assert_compat(&url, "/almanac?date=2026-10-30").await;
+    assert_eq!(body["date"], "2026-10-30");
+    assert_eq!(body["lunar"]["year"], "丙午");
+    assert_eq!(body["lunar"]["month"], "九月");
+    assert_eq!(body["lunar"]["day"], "廿一");
+    assert_eq!(body["lunar"]["text"], "丙午年九月廿一");
+    assert_eq!(body["zodiac"], "马");
+    assert_eq!(body["ganzhi"]["year"], "丙午");
+    assert_eq!(body["ganzhi"]["month"], "戊戌");
+    assert_eq!(body["ganzhi"]["day"], "丁丑");
+    assert_eq!(body["solar_term"], "霜降");
+    assert_eq!(body["jieqi_today"], false);
+    assert_eq!(body["weekday_zh"], "星期五");
+    assert_eq!(body["timezone"], "Asia/Shanghai");
+    assert_eq!(body["source"], "lunar-rs");
+    assert!(!body["yi"].as_array().unwrap().is_empty(), "宜必须算出来");
+    assert!(!body["ji"].as_array().unwrap().is_empty(), "忌必须算出来");
+
+    // 节气当天：jieqi_today 才是 true。
+    let (status, body, headers) = get_json(&format!("{url}/v1/almanac?date=2026-10-23")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(headers[header::CACHE_CONTROL], "public, max-age=3600");
+    assert_eq!(body["solar_term"], "霜降");
+    assert_eq!(body["jieqi_today"], true);
+
+    // 闰月要写成「闰六月」，不能出现「闰六月月」。
+    let (_, leap, _) = get_json(&format!("{url}/v1/almanac?date=2025-08-01")).await;
+    assert_eq!(leap["lunar"]["month"], "闰六月");
+    assert_eq!(leap["lunar"]["text"], "乙巳年闰六月初八");
+
+    // 节日：春节那天要出现「春节」。
+    let (_, spring, _) = get_json(&format!("{url}/v1/almanac?date=2026-02-17")).await;
+    assert!(spring["festivals"].as_array().unwrap().iter().any(|name| name == "春节"));
+
+    // 非法输入一律 400，且错误体保持统一形状。
+    for query in ["?date=2026-02-30", "?date=1899-12-31", "?date=2026-1-1", "?date=2101-01-01", "?tz=Mars/Base", "?date=abc"] {
+        let (status, body, headers) = get_json(&format!("{url}/v1/almanac{query}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "query {query:?}");
+        assert_eq!(body["error"]["code"], "bad_request", "query {query:?}");
+        assert_eq!(headers["x-xishu-module"], "almanac");
+    }
+}
+
+#[tokio::test]
+async fn pinyin_covers_three_styles_and_rejects_bad_style() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+
+    let full = assert_compat(&url, &format!("/pinyin?{}", q(&[("text", "南岸区")]))).await;
+    assert_eq!(full["pinyin"], "nan an qu");
+    assert_eq!(full["style"], "full");
+    assert_eq!(full["syllables"], serde_json::json!(["nan", "an", "qu"]));
+
+    let initials = assert_compat(&url, &format!("/pinyin?{}", q(&[("text", "南岸区"), ("style", "initials")]))).await;
+    assert_eq!(initials["pinyin"], "naq");
+
+    let tone = assert_compat(&url, &format!("/pinyin?{}", q(&[("text", "南岸区"), ("style", "tone")]))).await;
+    assert_eq!(tone["pinyin"], "nán àn qū");
+
+    // 非汉字原样保留，原文空格不重复补。
+    let mixed = assert_compat(&url, &format!("/pinyin?{}", q(&[("text", "Hello 南岸区 2026")]))).await;
+    assert_eq!(mixed["pinyin"], "Hello nan an qu 2026");
+
+    let (status, body, _) = get_json(&format!("{url}/v1/pinyin?{}", q(&[("text", "hi"), ("style", "abc")]))).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"]["code"], "bad_request");
+    let (status, body, _) = get_json(&format!("{url}/v1/pinyin")).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+    assert!(body["error"]["message"].as_str().unwrap().contains("text"));
+}
+
+#[tokio::test]
+async fn text_count_reports_hanzi_letters_and_reading_time() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+
+    let body = assert_compat(&url, &format!("/text/count?{}", q(&[("text", "南岸区 hello 2026")]))).await;
+    assert_eq!(body["chars"], 14);
+    assert_eq!(body["chars_no_space"], 12);
+    assert_eq!(body["hanzi"], 3);
+    assert_eq!(body["letters"], 5);
+    assert_eq!(body["digits"], 4);
+    assert_eq!(body["words"], 5, "3 个汉字 + hello + 2026");
+    assert!(body["reading_seconds"].as_u64().unwrap() >= 1);
+    assert!(body["reading_minutes"].as_f64().unwrap() > 0.0);
+
+    // 空文本不报错，全部归零。
+    let (status, empty, _) = get_json(&format!("{url}/v1/text/count?text=")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(empty["chars"], 0);
+    assert_eq!(empty["reading_seconds"], 0);
+
+    let (status, body, _) = get_json(&format!("{url}/v1/text/count")).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+    assert!(body["error"]["message"].as_str().unwrap().contains("text"));
+}
+
+#[tokio::test]
+async fn units_converts_across_kinds_and_lists_supported_units() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+
+    let mile = assert_compat(&url, &format!("/convert/units?{}", q(&[("value", "1"), ("from", "km"), ("to", "mile"), ("kind", "length")]))).await;
+    assert_eq!(mile["kind"], "length");
+    assert_eq!(mile["from"], "km");
+    assert_eq!(mile["from_name"], "公里");
+    assert!((mile["result"].as_f64().unwrap() - 0.621_371_192_237).abs() < 1e-9, "{mile}");
+
+    let (_, temp, _) = get_json(&format!("{url}/v1/convert/units?{}", q(&[("value", "100"), ("from", "c"), ("to", "f"), ("kind", "temperature")]))).await;
+    assert_eq!(temp["result"], 212.0);
+
+    let (_, data, _) = get_json(&format!("{url}/v1/convert/units?{}", q(&[("value", "1"), ("from", "gb"), ("to", "mb"), ("kind", "data")]))).await;
+    assert_eq!(data["result"], 1024.0);
+
+    let (_, area, _) = get_json(&format!("{url}/v1/convert/units?{}", q(&[("value", "1"), ("from", "亩"), ("to", "m2"), ("kind", "area")]))).await;
+    assert!((area["result"].as_f64().unwrap() - 666.666_666_667).abs() < 1e-6);
+
+    // 未知单位：400，并把该 kind 支持的单位列出来。
+    let (status, body, _) = get_json(&format!("{url}/v1/convert/units?{}", q(&[("value", "1"), ("from", "parsec"), ("to", "m"), ("kind", "length")]))).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"]["code"], "bad_request");
+    let message = body["error"]["message"].as_str().unwrap();
+    let hint = body["error"]["hint"].as_str().unwrap();
+    assert!(message.contains("parsec"), "{message}");
+    for unit in ["m", "km", "mile", "inch"] {
+        assert!(hint.contains(unit), "hint 应列出 {unit}：{hint}");
+    }
+
+    // 未知 kind / 非数字 value 也是 400。
+    let (status, body, _) = get_json(&format!("{url}/v1/convert/units?{}", q(&[("value", "1"), ("from", "m"), ("to", "km"), ("kind", "volume2")]))).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+    assert!(body["error"]["hint"].as_str().unwrap().contains("temperature"));
+    let (status, _, _) = get_json(&format!("{url}/v1/convert/units?{}", q(&[("value", "abc"), ("from", "m"), ("to", "km")]))).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn color_converts_between_formats_and_rejects_garbage() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+
+    let body = assert_compat(&url, "/color?value=%23ff6ad9&to=hex").await;
+    assert_eq!(body["hex"], "#ff6ad9");
+    assert_eq!(body["rgb"], serde_json::json!({"r": 255, "g": 106, "b": 217}));
+    assert_eq!(body["text"], "#ff6ad9");
+    assert_eq!(body["is_dark"], false);
+    assert!(body["luminance"].as_f64().unwrap() > 0.2 && body["luminance"].as_f64().unwrap() < 0.6);
+    assert_eq!(body["hsl"]["h"], 315.3);
+
+    // 三种输入写法指向同一个颜色，to 切换主输出。
+    for input in ["rgb(255,106,217)", "hsl(315.3,100%,70.8%)"] {
+        let (status, same, _) = get_json(&format!("{url}/v1/color?{}", q(&[("value", input), ("to", "hsv")]))).await;
+        assert_eq!(status, reqwest::StatusCode::OK, "输入 {input}");
+        assert_eq!(same["hex"], "#ff6ad9", "输入 {input}");
+        assert!(same["text"].as_str().unwrap().starts_with("hsv("), "输入 {input}");
+    }
+
+    // 中英文色名都认，返回规范英文名。
+    let (_, red, _) = get_json(&format!("{url}/v1/color?{}", q(&[("value", "红"), ("to", "rgb")]))).await;
+    assert_eq!(red["hex"], "#ff0000");
+    assert_eq!(red["name"], "red");
+    assert_eq!(red["text"], "rgb(255, 0, 0)");
+    assert_eq!(red["is_dark"], true, "纯红按感知亮度算深色");
+
+    for (query, expected) in [
+        ("?value=nope", "颜色"),
+        ("?value=%2312", "hex"),
+        ("?value=rgb(300,0,0)", "颜色"),
+        ("?value=%23ff6ad9&to=cmyk", "to"),
+        ("", "value"),
+    ] {
+        let (status, body, _) = get_json(&format!("{url}/v1/color{query}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "query {query:?}");
+        assert_eq!(body["error"]["code"], "bad_request", "query {query:?}");
+        assert!(
+            body["error"]["message"].as_str().unwrap().contains(expected),
+            "query {query:?} 的报错应提到 {expected}：{body}"
+        );
+    }
+}
+
 // ---------------------------------------------------------------- CORS
 
 /// 公开只读 API：任何来源都必须能直接调用，且**只能有一个** ACAO 头（重复头会让浏览器报错）。
@@ -1346,7 +1545,7 @@ async fn cors_is_open_to_every_origin_including_errors_and_static() {
 
     let cases = [
         ("/v1/health", reqwest::StatusCode::OK),
-        ("/v1/almanac", reqwest::StatusCode::NOT_IMPLEMENTED),
+        ("/v1/almanac", reqwest::StatusCode::OK),
         ("/v1/does-not-exist", reqwest::StatusCode::NOT_FOUND),
         ("/assets/app-3f9c1a.js", reqwest::StatusCode::OK),
         ("/", reqwest::StatusCode::OK),

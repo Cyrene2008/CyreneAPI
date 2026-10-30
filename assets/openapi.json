@@ -314,10 +314,11 @@
     "/v1/almanac": {
       "get": {
         "tags": [
-          "time"
+          "almanac"
         ],
         "operationId": "almanac",
-        "summary": "农历宜忌（未开放）",
+        "summary": "农历黄历",
+        "description": "按公历日期给出农历日期、干支、生肖、当前节气、节日与当日宜忌；日期缺省为配置时区的今天。宜忌一天不变，响应按 public, max-age=3600 缓存。",
         "parameters": [
           {
             "name": "date",
@@ -326,18 +327,55 @@
               "type": "string",
               "format": "date"
             },
-            "description": "预留参数，当前版本忽略。"
+            "description": "公历日期 YYYY-MM-DD，缺省为配置时区的当天；只支持 1900-01-01 到 2100-12-31。",
+            "example": "2026-10-30"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "IANA 时区名，只用来确定缺省 date 是哪一天，缺省取配置里的 default_tz。",
+            "example": "Asia/Shanghai"
           }
         ],
         "responses": {
+          "200": {
+            "description": "该日的农历黄历数据",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "almanac"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "public, max-age=3600"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Almanac"
+                }
+              }
+            }
+          },
           "501": {
             "$ref": "#/components/responses/Disabled"
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
           }
-        },
-        "description": "v1 尚未实现的留位接口，始终返回 501 module_disabled，不会返回任何黄历数据。"
+        }
       }
     },
     "/v1/openapi.json": {
@@ -919,13 +957,13 @@
               ],
               "default": "default"
             },
-            "description": "配色。缺省 default 为白底黑码，输出与旧版一致；cyrene 会铺上桃粉（#ff6ad9）到天蓝（#72afec）的从左到右渐变底，码点改用深灰蓝，码点四周仍留 4 个模块的静默区。",
+            "description": "配色。缺省 default 为白底黑码，输出与旧版一字节不差；cyrene 背景仍是纯白，只把码点（深色方块）改用桃粉（#ff6ad9）到天蓝（#72afec）的左到右渐变上色，已用 zbarimg 在 128/256/512 三种尺寸实测可扫。",
             "example": "cyrene"
           }
         ],
         "responses": {
           "200": {
-            "description": "二维码 SVG；theme=cyrene 时带 `<defs>` 里的 linearGradient 渐变底。",
+            "description": "二维码 SVG；theme=cyrene 时码点 path 的 fill 是 url(#cyrene)，背景 rect 仍是纯白。",
             "headers": {
               "X-Xishu-Module": {
                 "schema": {
@@ -1024,6 +1062,653 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/almanac": {
+      "get": {
+        "tags": [
+          "almanac"
+        ],
+        "operationId": "almanacAlias",
+        "summary": "农历黄历",
+        "description": "与 /v1/almanac 等价（同一 handler，非重定向），正文逐字节一致。",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "公历日期 YYYY-MM-DD，缺省为配置时区的当天；只支持 1900-01-01 到 2100-12-31。",
+            "example": "2026-10-30"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "IANA 时区名，只用来确定缺省 date 是哪一天，缺省取配置里的 default_tz。",
+            "example": "Asia/Shanghai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "该日的农历黄历数据",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "almanac"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "public, max-age=3600"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Almanac"
+                }
+              }
+            }
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/pinyin": {
+      "get": {
+        "tags": [
+          "text"
+        ],
+        "operationId": "pinyin",
+        "summary": "汉字转拼音",
+        "description": "把汉字转成拼音：full 给带空格的全拼，initials 给声母，tone 给带声调的写法；非汉字原样保留。字典随二进制发布，纯本地计算。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "待转写文本，按 UTF-8 字节计，最多 1024 字节。",
+            "example": "南岸区"
+          },
+          {
+            "name": "style",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "initials",
+                "tone"
+              ],
+              "default": "full"
+            },
+            "description": "拼音风格：full 全拼（缺省）、initials 声母、tone 带声调。",
+            "example": "full"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "拼音转换结果",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "text"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pinyin"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/pinyin": {
+      "get": {
+        "tags": [
+          "text"
+        ],
+        "operationId": "pinyinAlias",
+        "summary": "汉字转拼音",
+        "description": "与 /v1/pinyin 等价（同一 handler，非重定向），正文逐字节一致。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "待转写文本，按 UTF-8 字节计，最多 1024 字节。",
+            "example": "南岸区"
+          },
+          {
+            "name": "style",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "initials",
+                "tone"
+              ],
+              "default": "full"
+            },
+            "description": "拼音风格：full 全拼（缺省）、initials 声母、tone 带声调。",
+            "example": "full"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "拼音转换结果",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "text"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pinyin"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/text/count": {
+      "get": {
+        "tags": [
+          "text"
+        ],
+        "operationId": "textCount",
+        "summary": "字数统计",
+        "description": "统计汉字数、英文字母数、数字、单词数、总字符数、非空白字符数，并按中文 300 字/分钟、英文 200 词/分钟估算阅读时长。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "待统计文本，按 UTF-8 字节计，最多 8192 字节。",
+            "example": "南岸区 hello 2026"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "各类字符的计数与阅读时长",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "text"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/text/count": {
+      "get": {
+        "tags": [
+          "text"
+        ],
+        "operationId": "textCountAlias",
+        "summary": "字数统计",
+        "description": "与 /v1/text/count 等价（同一 handler，非重定向），正文逐字节一致。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "待统计文本，按 UTF-8 字节计，最多 8192 字节。",
+            "example": "南岸区 hello 2026"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "各类字符的计数与阅读时长",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "text"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/convert/units": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "unitConvert",
+        "summary": "单位换算",
+        "description": "在长度、重量、温度、面积、体积、数据、速度七类单位之间换算。单位不认识时返回 400，并在 hint 里列出该类别支持的全部单位。",
+        "parameters": [
+          {
+            "name": "value",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "要换算的数值，可带小数与负号。",
+            "example": "1"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "源单位，如 km、miles、kg、米；大小写不敏感，也认常见别名。",
+            "example": "km"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "目标单位，如 mile、磅、m2。",
+            "example": "mile"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "length",
+                "weight",
+                "temperature",
+                "area",
+                "volume",
+                "data",
+                "speed"
+              ],
+              "default": "length"
+            },
+            "description": "换算类别：length 长度（缺省）、weight 重量、temperature 温度、area 面积、volume 体积、data 数据（1024 进位）、speed 速度。",
+            "example": "length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "换算结果",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitConvert"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/convert/units": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "unitConvertAlias",
+        "summary": "单位换算",
+        "description": "与 /v1/convert/units 等价（同一 handler，非重定向），正文逐字节一致。",
+        "parameters": [
+          {
+            "name": "value",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "要换算的数值，可带小数与负号。",
+            "example": "1"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "源单位，如 km、miles、kg、米；大小写不敏感，也认常见别名。",
+            "example": "km"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "目标单位，如 mile、磅、m2。",
+            "example": "mile"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "length",
+                "weight",
+                "temperature",
+                "area",
+                "volume",
+                "data",
+                "speed"
+              ],
+              "default": "length"
+            },
+            "description": "换算类别：length 长度（缺省）、weight 重量、temperature 温度、area 面积、volume 体积、data 数据（1024 进位）、speed 速度。",
+            "example": "length"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "换算结果",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitConvert"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/color": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "colorConvert",
+        "summary": "颜色格式转换",
+        "description": "接受十六进制、rgb()、hsl()、hsv() 与常见色名，输出 hex/rgb/hsl/hsv 四份，另给相对亮度、感知亮度与 is_dark，方便挑文字颜色。",
+        "parameters": [
+          {
+            "name": "value",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "颜色输入：#ff6ad9、rgb(255,106,217)、hsl(315,100%,71%)、hsv(315,58%,100%) 或常见中英文色名（如 red、红）。",
+            "example": "#ff6ad9"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hex",
+                "rgb",
+                "hsl",
+                "hsv"
+              ],
+              "default": "hex"
+            },
+            "description": "主输出格式：hex（缺省）、rgb、hsl、hsv；无论取值如何，响应里都会同时给出四份。",
+            "example": "hex"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "四种写法与亮度信息",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Color"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/color": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "colorConvertAlias",
+        "summary": "颜色格式转换",
+        "description": "与 /v1/color 等价（同一 handler，非重定向），正文逐字节一致。",
+        "parameters": [
+          {
+            "name": "value",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "颜色输入：#ff6ad9、rgb(255,106,217)、hsl(315,100%,71%)、hsv(315,58%,100%) 或常见中英文色名（如 red、红）。",
+            "example": "#ff6ad9"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hex",
+                "rgb",
+                "hsl",
+                "hsv"
+              ],
+              "default": "hex"
+            },
+            "description": "主输出格式：hex（缺省）、rgb、hsl、hsv；无论取值如何，响应里都会同时给出四份。",
+            "example": "hex"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "四种写法与亮度信息",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Color"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -1838,13 +2523,13 @@
               ],
               "default": "default"
             },
-            "description": "配色。缺省 default 为白底黑码，输出与旧版一致；cyrene 会铺上桃粉（#ff6ad9）到天蓝（#72afec）的从左到右渐变底，码点改用深灰蓝，码点四周仍留 4 个模块的静默区。",
+            "description": "配色。缺省 default 为白底黑码，输出与旧版一字节不差；cyrene 背景仍是纯白，只把码点（深色方块）改用桃粉（#ff6ad9）到天蓝（#72afec）的左到右渐变上色，已用 zbarimg 在 128/256/512 三种尺寸实测可扫。",
             "example": "cyrene"
           }
         ],
         "responses": {
           "200": {
-            "description": "二维码 SVG；theme=cyrene 时带 `<defs>` 里的 linearGradient 渐变底。",
+            "description": "二维码 SVG；theme=cyrene 时码点 path 的 fill 是 url(#cyrene)，背景 rect 仍是纯白。",
             "headers": {
               "X-Xishu-Module": {
                 "schema": {
@@ -2938,6 +3623,451 @@
             "description": "匹配置信度，1.0 最高、0.6 最低。"
           }
         }
+      },
+      "AlmanacLunar": {
+        "type": "object",
+        "required": [
+          "year",
+          "month",
+          "day",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "year": {
+            "type": "string",
+            "description": "农历年的干支，如 丙午。"
+          },
+          "month": {
+            "type": "string",
+            "description": "农历月，如 九月；闰月会写成 闰六月。"
+          },
+          "day": {
+            "type": "string",
+            "description": "农历日，如 廿一。"
+          },
+          "text": {
+            "type": "string",
+            "description": "连起来的中文农历日期，如 丙午年九月廿一。"
+          }
+        }
+      },
+      "AlmanacGanzhi": {
+        "type": "object",
+        "required": [
+          "year",
+          "month",
+          "day"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "year": {
+            "type": "string",
+            "description": "年柱干支，以正月初一为界，如 丙午。"
+          },
+          "month": {
+            "type": "string",
+            "description": "月柱干支，以节气为界，如 戊戌。"
+          },
+          "day": {
+            "type": "string",
+            "description": "日柱干支，如 丁丑。"
+          }
+        }
+      },
+      "Almanac": {
+        "type": "object",
+        "required": [
+          "date",
+          "lunar",
+          "zodiac",
+          "ganzhi",
+          "solar_term",
+          "jieqi_today",
+          "festivals",
+          "yi",
+          "ji",
+          "weekday_zh",
+          "timezone",
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "公历日期 YYYY-MM-DD，来自 date 参数或当天。"
+          },
+          "lunar": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlmanacLunar"
+              }
+            ],
+            "description": "农历日期：年月日的中文写法与整句。"
+          },
+          "zodiac": {
+            "type": "string",
+            "description": "农历年对应的生肖，如 马。"
+          },
+          "ganzhi": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlmanacGanzhi"
+              }
+            ],
+            "description": "年、月、日三柱干支。"
+          },
+          "solar_term": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "当前所处的节气名（如 霜降），即最近一次节气；极少数情况下算不出时为 null。"
+          },
+          "jieqi_today": {
+            "type": "boolean",
+            "description": "今天是否恰好是节气当日。"
+          },
+          "festivals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "当天的节日，农历与阳历一起给；没有节日时是空数组。"
+          },
+          "yi": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "宜做的事（黄历建除与神煞表）；算不出时为空数组，绝不编造。"
+          },
+          "ji": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "忌做的事；算不出时为空数组。"
+          },
+          "weekday_zh": {
+            "type": "string",
+            "description": "中文星期，如 星期五。"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "用来确定「今天」的时区，IANA 名，如 Asia/Shanghai。"
+          },
+          "source": {
+            "type": "string",
+            "description": "农历算法来源，固定为 lunar-rs（寿星天文历）。"
+          }
+        }
+      },
+      "Pinyin": {
+        "type": "object",
+        "required": [
+          "text",
+          "style",
+          "pinyin",
+          "syllables"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "原样回显的输入文本。"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "full",
+              "initials",
+              "tone"
+            ],
+            "description": "使用的拼音风格：full 全拼、initials 声母、tone 带声调。"
+          },
+          "pinyin": {
+            "type": "string",
+            "description": "转换结果；非汉字原样保留，initials 风格把相邻汉字声母连写。"
+          },
+          "syllables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "每个汉字的全拼音节（不带声调），非汉字不计入。"
+          }
+        }
+      },
+      "TextCount": {
+        "type": "object",
+        "required": [
+          "chars",
+          "chars_no_space",
+          "hanzi",
+          "letters",
+          "digits",
+          "words",
+          "reading_seconds",
+          "reading_minutes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "chars": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "总字符数，按 Unicode 字符计。"
+          },
+          "chars_no_space": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "去掉空白字符后的字符数。"
+          },
+          "hanzi": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "汉字个数，含 CJK 扩展区。"
+          },
+          "letters": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "英文字母个数，按 ASCII 字母计。"
+          },
+          "digits": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "阿拉伯数字个数，按 0-9 计。"
+          },
+          "words": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "单词数：英文按连续字母数字串计 1 个，汉字按字计。"
+          },
+          "reading_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "大致阅读时长（秒），中文按 300 字/分钟、英文按 200 词/分钟估算。"
+          },
+          "reading_minutes": {
+            "type": "number",
+            "description": "大致阅读时长（分钟），reading_seconds 换算后保留两位小数。"
+          }
+        }
+      },
+      "UnitConvert": {
+        "type": "object",
+        "required": [
+          "kind",
+          "value",
+          "from",
+          "from_name",
+          "to",
+          "to_name",
+          "result"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "换算类别：length、weight、temperature、area、volume、data、speed。"
+          },
+          "value": {
+            "type": "number",
+            "description": "输入的数值，原样回显。"
+          },
+          "from": {
+            "type": "string",
+            "description": "源单位的规范写法，如 km；别名会被归一化到它。"
+          },
+          "from_name": {
+            "type": "string",
+            "description": "源单位的中文名，如 公里。"
+          },
+          "to": {
+            "type": "string",
+            "description": "目标单位的规范写法，如 mile。"
+          },
+          "to_name": {
+            "type": "string",
+            "description": "目标单位的中文名，如 英里。"
+          },
+          "result": {
+            "type": "number",
+            "description": "换算结果，保留约 12 位有效数字；温度走摄氏度换算，数据量按 1024 进位。"
+          }
+        }
+      },
+      "Rgb": {
+        "type": "object",
+        "required": [
+          "r",
+          "g",
+          "b"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "r": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "红色分量 0–255。"
+          },
+          "g": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "绿色分量 0–255。"
+          },
+          "b": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "蓝色分量 0–255。"
+          }
+        }
+      },
+      "Hsl": {
+        "type": "object",
+        "required": [
+          "h",
+          "s",
+          "l"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "h": {
+            "type": "number",
+            "description": "色相 0–360 度。"
+          },
+          "s": {
+            "type": "number",
+            "description": "饱和度 0–100%。"
+          },
+          "l": {
+            "type": "number",
+            "description": "明度 0–100%。"
+          }
+        }
+      },
+      "Hsv": {
+        "type": "object",
+        "required": [
+          "h",
+          "s",
+          "v"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "h": {
+            "type": "number",
+            "description": "色相 0–360 度。"
+          },
+          "s": {
+            "type": "number",
+            "description": "饱和度 0–100%。"
+          },
+          "v": {
+            "type": "number",
+            "description": "明度 0–100%。"
+          }
+        }
+      },
+      "Color": {
+        "type": "object",
+        "required": [
+          "input",
+          "name",
+          "hex",
+          "rgb",
+          "rgb_text",
+          "hsl",
+          "hsl_text",
+          "hsv",
+          "hsv_text",
+          "luminance",
+          "brightness",
+          "is_dark",
+          "to",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "type": "string",
+            "description": "原样回显的输入文本。"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "匹配到的色名（英文规范名，如 red）；输入是十六进制或函数写法时为 null。"
+          },
+          "hex": {
+            "type": "string",
+            "description": "十六进制写法，如 #ff6ad9。"
+          },
+          "rgb": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Rgb"
+              }
+            ],
+            "description": "rgb 数值写法，三个分量 0–255。"
+          },
+          "rgb_text": {
+            "type": "string",
+            "description": "rgb() 写法，如 rgb(255, 106, 217)。"
+          },
+          "hsl": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Hsl"
+              }
+            ],
+            "description": "hsl 数值写法：色相、饱和度、明度。"
+          },
+          "hsl_text": {
+            "type": "string",
+            "description": "hsl() 写法，如 hsl(315.3, 100%, 70.8%)。"
+          },
+          "hsv": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Hsv"
+              }
+            ],
+            "description": "hsv 数值写法：色相、饱和度、明度。"
+          },
+          "hsv_text": {
+            "type": "string",
+            "description": "hsv() 写法，如 hsv(315.3, 58.4%, 100%)。"
+          },
+          "luminance": {
+            "type": "number",
+            "description": "WCAG 相对亮度 0–1，用来算对比度。"
+          },
+          "brightness": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "感知亮度 0–255（YIQ 加权）。"
+          },
+          "is_dark": {
+            "type": "boolean",
+            "description": "是否算深色底：感知亮度低于 128 即 true，用来挑文字颜色。"
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "hex",
+              "rgb",
+              "hsl",
+              "hsv"
+            ],
+            "description": "主输出格式，来自 to 参数，缺省 hex。"
+          },
+          "text": {
+            "type": "string",
+            "description": "按 to 格式给出的字符串，直接可用。"
+          }
+        }
       }
     }
   },
@@ -2955,12 +4085,16 @@
       "description": "语录：随机语录与每日固定语录"
     },
     {
+      "name": "almanac",
+      "description": "农历：黄历宜忌、节气与干支"
+    },
+    {
       "name": "text",
-      "description": "文本工具：Base64 编解码、MD5/SHA 摘要"
+      "description": "文本工具：Base64 编解码、MD5/SHA 摘要、字数统计、拼音"
     },
     {
       "name": "convert",
-      "description": "转换：JSON 格式化压缩、文本转二维码"
+      "description": "转换：JSON 格式化压缩、单位换算、颜色格式、文本转二维码"
     },
     {
       "name": "misc",

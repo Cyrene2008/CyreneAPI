@@ -30,8 +30,6 @@ impl AppState {
     fn build(base: &Path, mut config: Config, search: Option<Arc<dyn PlaceSearch>>) -> Result<Arc<Self>, StartupError> {
         config.validate()?;
         let timezone = config.default_tz.parse().map_err(|_| StartupError::Config("default_tz 无效".into()))?;
-        // almanac 无论配置如何都不能伪装为已实现。
-        config.modules.almanac = false;
         let entries = load_index(&base.join("data/places.jsonc"))?;
         let quotes = match load_catalog(&base.join("data/quotes.jsonc"))? {
             Some(quotes) => quotes,

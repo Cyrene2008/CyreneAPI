@@ -90,7 +90,7 @@ impl Default for Config {
 
 impl Default for Modules {
     fn default() -> Self {
-        Self { time: true, weather: true, quote: true, almanac: false }
+        Self { time: true, weather: true, quote: true, almanac: true }
     }
 }
 
@@ -121,10 +121,12 @@ impl Default for CacheTtlConfig {
 impl Default for RateLimitConfig {
     fn default() -> Self {
         // 按服务分级：语录最紧、天气次之、时间宽松、health 不计入。
-        // 第一批本地工具（text/convert/misc/image/district）都按 default 30/min 明示，避免落到 unknown。
+        // 本地工具（text/convert/misc/image/district/pinyin/color）都按 30/min 明示，避免落到 unknown；
+        // 农历黄历要回看节气且结果一天不变，给 20/min。
         let per_module = [
             ("default", 30u32), ("time", 60), ("weather", 20), ("quote", 10), ("health", 0),
             ("text", 30), ("convert", 30), ("misc", 30), ("image", 30), ("district", 30),
+            ("pinyin", 30), ("color", 30), ("almanac", 20),
         ]
             .into_iter()
             .map(|(module, limit)| (module.to_string(), limit))
@@ -231,8 +233,9 @@ mod tests {
         assert_eq!(limits.limit_for("quote"), 10);
         assert_eq!(limits.limit_for("health"), 0);
         // 本地工具：显式给值，绝不落到 unknown。
-        for module in ["text", "convert", "misc", "image", "district"] {
-            assert_eq!(limits.limit_for(module), 30, "{module} 应按 default 30/min");
+        for module in ["text", "convert", "misc", "image", "district", "pinyin", "color"] {
+            assert_eq!(limits.limit_for(module), 30, "{module} 应按 30/min");
         }
+        assert_eq!(limits.limit_for("almanac"), 20, "almanac 按 20/min");
     }
 }

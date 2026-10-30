@@ -108,9 +108,120 @@ pub async fn hash(RawQuery(raw): RawQuery) -> Result<Json<HashResponse>, ApiErro
     Ok(Json(HashResponse { algo, hex: to_hex(&digest), input_bytes: text.len() }))
 }
 
+/// 汉字是否落在 CJK 统一表意文字（含扩展 A / 兼容区）。
+fn is_hanzi(ch: char) -> bool {
+    matches!(ch as u32,
+        0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0x20000..=0x2FA1F)
+}
+
+#[derive(Serialize)]
+pub struct CountResponse {
+    chars: usize,
+    chars_no_space: usize,
+    hanzi: usize,
+    letters: usize,
+    digits: usize,
+    words: usize,
+    reading_seconds: u64,
+    reading_minutes: f64,
+}
+
+/// 字数统计：汉字按字算，英文/数字按连续串算一个词。
+/// 阅读时长按中文 300 字/分钟、英文 200 词/分钟估算，四舍五入到秒。
+fn count_text(text: &str) -> CountResponse {
+    let mut chars = 0usize;
+    let mut chars_no_space = 0usize;
+    let mut hanzi = 0usize;
+    let mut letters = 0usize;
+    let mut digits = 0usize;
+    let mut english_words = 0usize;
+    let mut in_word = false;
+
+    let finish_word = |in_word: &mut bool, english_words: &mut usize| {
+        if *in_word {
+            *english_words += 1;
+            *in_word = false;
+        }
+    };
+
+    for ch in text.chars() {
+        chars += 1;
+        if !ch.is_whitespace() {
+            chars_no_space += 1;
+        }
+        if is_hanzi(ch) {
+            finish_word(&mut in_word, &mut english_words);
+            hanzi += 1;
+        } else if ch.is_ascii_alphabetic() {
+            letters += 1;
+            in_word = true;
+        } else if ch.is_ascii_digit() {
+            digits += 1;
+            in_word = true;
+        } else {
+            finish_word(&mut in_word, &mut english_words);
+        }
+    }
+    finish_word(&mut in_word, &mut english_words);
+
+    let words = english_words + hanzi;
+    let seconds = hanzi as f64 / 5.0 + english_words as f64 * 0.3;
+    let reading_seconds = if chars == 0 { 0 } else { (seconds.ceil() as u64).max(1) };
+    let reading_minutes = (reading_seconds as f64 / 60.0 * 100.0).round() / 100.0;
+    CountResponse {
+        chars,
+        chars_no_space,
+        hanzi,
+        letters,
+        digits,
+        words,
+        reading_seconds,
+        reading_minutes,
+    }
+}
+
+pub async fn count(RawQuery(raw): RawQuery) -> Result<Json<CountResponse>, ApiError> {
+    let params = Params::new(raw.as_deref());
+    let text = params.one("text")?.ok_or(ApiError::BadRequest(
+        "缺少 text 参数",
+        "试试 /v1/text/count?text=南岸区 hello 2026",
+    ))?;
+    check_bytes(text, MAX_TEXT_BYTES, "text 不能超过 8192 字节")?;
+    Ok(Json(count_text(text)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn count_separates_hanzi_letters_and_digits() {
+        let counted = count_text("南岸区 hello 2026");
+        assert_eq!(counted.chars, 14);
+        assert_eq!(counted.chars_no_space, 12);
+        assert_eq!(counted.hanzi, 3);
+        assert_eq!(counted.letters, 5);
+        assert_eq!(counted.digits, 4);
+        assert_eq!(counted.words, 5, "3 个汉字 + hello + 2026");
+        assert!(counted.reading_seconds >= 1);
+    }
+
+    #[test]
+    fn empty_text_reads_zero() {
+        let counted = count_text("");
+        assert_eq!(counted.chars, 0);
+        assert_eq!(counted.words, 0);
+        assert_eq!(counted.reading_seconds, 0);
+        assert_eq!(counted.reading_minutes, 0.0);
+    }
+
+    #[test]
+    fn punctuation_and_newlines_do_not_become_words() {
+        let counted = count_text("a,b\nc");
+        assert_eq!(counted.letters, 3);
+        assert_eq!(counted.words, 3);
+        assert_eq!(counted.chars_no_space, 4);
+    }
 
     #[test]
     fn hex_lowercase_and_known_vectors() {

@@ -105,7 +105,8 @@ systemctl restart xishu
 | `/v1/quote?daily=1` | `private, max-age=600`：内容因 IP 而异，只允许调用方私有缓存 |
 | `/v1/weather` | `public, max-age=300`：天气 5 分钟内不会变，允许共享缓存 |
 | `/v1/image/qrcode` | `public, max-age=3600`：同一 `text`/`size`/`theme` 输出恒定，幂等，可安全缓存 |
-| 其余 API（`health`、`time`、`openapi.json`、`text`、`convert`、`misc`、`district`） | `no-store` |
+| `/v1/almanac` | `public, max-age=3600`：同一天的农历、干支、节气与宜忌不会变，允许共享缓存 |
+| 其余 API（`health`、`time`、`openapi.json`、`text`、`convert`、`misc`、`district`、`pinyin`、`color`） | `no-store` |
 | 所有错误体（400/404/429/501/500） | `no-store`，与状态码无关 |
 
 落地页响应**不带** `X-Xishu-Module`——那个头只属于 API。`www/` 不存在或没有
@@ -118,7 +119,7 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 {
   "listen": "127.0.0.1:9094",
   "default_tz": "Asia/Shanghai",
-  "modules": {"time": true, "weather": true, "quote": true, "almanac": false},
+  "modules": {"time": true, "weather": true, "quote": true, "almanac": true},
   "weather": {
     "upstream": "https://weatherapi.market.xiaomi.com/wtr-v3/weather/all",
     "app_key": "weather20151024",
@@ -132,7 +133,8 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
     "enabled": true,
     "per_minute": 30,
     "per_module": {"default": 30, "time": 60, "weather": 20, "quote": 10, "health": 0,
-                   "text": 30, "convert": 30, "misc": 30, "image": 30, "district": 30}
+                   "text": 30, "convert": 30, "misc": 30, "image": 30, "district": 30,
+                   "pinyin": 30, "color": 30, "almanac": 20}
   },
   "log_level": "info"
 }
@@ -145,7 +147,7 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 | `modules.time` | bool | `true` | 关闭后 `/v1/time` 返回 501 `module_disabled` |
 | `modules.weather` | bool | `true` | 同上，作用于 `/v1/weather` |
 | `modules.quote` | bool | `true` | 同上，作用于 `/v1/quote`；语录文件缺失时会自动变 false |
-| `modules.almanac` | bool | `false` | v1 未实现，配置为 true 也会被强制回落为 false 且始终 501 |
+| `modules.almanac` | bool | `true` | 关闭后 `/v1/almanac` 返回 501 `module_disabled`；开启时纯本地算，不请求任何上游 |
 | `weather.upstream` | string | 小米天气 all 接口 | 天气上游完整 URL，必须是 http(s)；可指向本地桩服务便于调试 |
 | `weather.app_key` | string | `weather20151024` | 上游 `appKey` 参数 |
 | `weather.sign` | string | `zUFJoAR2ZVrDy1vF3D07` | 上游 `sign` 参数 |
@@ -180,10 +182,14 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 | GET | `/v1/time?tz=` | 当前时间（秒/毫秒/ISO/时区/偏移/ISO 周/年内第几天/是否周末）；`no-store` |
 | GET | `/v1/weather?place=&days=&raw=` | 地名解析 + 天气；`days` 1–15 默认 5；缓存 `public, max-age=300` |
 | GET | `/v1/quote?category=&count=&daily=&tz=` | 语录；`count` 1–10 默认 1；`category` 可重复或逗号分隔；非 daily 为 `no-store`（随机句不能被中间层缓存），`daily=1` 时 `private, max-age=600` 并多一个 `daily_uuid` |
-| GET | `/v1/almanac` | v1 留位，恒 501 `module_disabled` |
+| GET | `/v1/almanac?date=&tz=` | 农历黄历：农历日期、干支、生肖、当前节气、节日与当日宜忌；`date` 缺省为配置时区的当天；缓存 `public, max-age=3600` |
 | GET | `/v1/text/base64?mode=&text=` | Base64 编解码；`mode` 默认 `encode`；解码非法 400 |
 | GET | `/v1/text/hash?algo=&text=` | MD5/SHA-1/SHA-256，小写十六进制；`algo` 默认 `sha256` |
+| GET | `/v1/text/count?text=` | 字数统计：汉字/英文字母/数字/单词/总字符/非空白字符 + 大致阅读时长 |
 | GET | `/v1/convert/json?text=&indent=` | JSON 格式化/压缩；`indent` 0–8 默认 2，0 即压缩；非法给行列号 |
+| GET | `/v1/convert/units?value=&from=&to=&kind=` | 单位换算：长度/重量/温度/面积/体积/数据/速度七类；未知单位 400 并列出该类支持的单位 |
+| GET | `/v1/color?value=&to=` | 颜色格式互转：hex / rgb / hsl / hsv 四份 + 亮度与是否深色 |
+| GET | `/v1/pinyin?text=&style=` | 汉字转拼音：`full` 全拼、`initials` 声母、`tone` 带声调 |
 | GET | `/v1/time/convert?from=&to=&at=` | 两地时区换算；`at` 为 RFC3339 或 Unix 秒，缺省当前时刻 |
 | GET | `/v1/misc/date-diff?from=&to=&unit=` | 日期差；`unit` 为 `days`/`weeks`/`hours` |
 | GET | `/v1/misc/random?type=&min=&max=&length=&count=` | 随机 int / string / uuid v4；`count` 1–20 |
@@ -193,8 +199,11 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 | GET | `/api/v1/time` | 与 `/v1/time` **完全等价**（同一 handler，非 301） |
 | GET | `/api/v1/weather` | 同上 |
 | GET | `/api/v1/quote` | 同上 |
-| GET | `/api/v1/text/base64`、`/api/v1/text/hash` | 同上 |
-| GET | `/api/v1/convert/json`、`/api/v1/time/convert` | 同上 |
+| GET | `/api/v1/almanac` | 同上 |
+| GET | `/api/v1/text/base64`、`/api/v1/text/hash`、`/api/v1/text/count` | 同上 |
+| GET | `/api/v1/convert/json`、`/api/v1/convert/units`、`/api/v1/color` | 同上 |
+| GET | `/api/v1/time/convert` | 同上 |
+| GET | `/api/v1/pinyin` | 同上 |
 | GET | `/api/v1/misc/date-diff`、`/api/v1/misc/random` | 同上 |
 | GET | `/api/v1/image/qrcode`、`/api/v1/district` | 同上 |
 
@@ -246,9 +255,23 @@ nginx 侧不再写任何 `Access-Control-*`，否则会出现两个 ACAO 头，�
 例外只有一处：`/assets/` 的静态文件由 nginx 的静态 location 直接发（根本不进应用），
 那里单独补了 `Access-Control-Allow-Origin: "*"`；API 与落地页仍然只由应用层发头。
 
-### 本地工具接口（第一批）
+### 农历黄历（`/v1/almanac`）
 
-这 8 个接口**全部是纯本地计算**：不访问任何上游、不写盘、不依赖数据库，参数只用于当次计算。
+`lunar-rs`（寿星天文历算法）在本地算，不请求任何上游；日期范围 1900–2100，超出返回 400。
+参数：`date`（`YYYY-MM-DD`，缺省为 `tz` 对应的当天）、`tz`（IANA 名，只用来确定「今天」是哪一天）。
+响应字段：`date`、`lunar`（`year`/`month`/`day`/`text`）、`zodiac`、`ganzhi`（年/月/日三柱）、
+`solar_term`（当前节气，如 `霜降`）、`jieqi_today`（今天是否恰好节气）、`festivals`、`yi`/`ji`
+（当日宜忌）、`weekday_zh`、`timezone`、`source`（固定 `lunar-rs`）。
+闰月写作 `闰六月`，节气从当天往回最多 16 天定位；宜忌一天不变，响应 `public, max-age=3600`。
+
+```bash
+curl -s '127.0.0.1:9094/v1/almanac?date=2026-10-30'
+curl -s '127.0.0.1:9094/v1/almanac'   # 配置时区的今天
+```
+
+### 本地工具接口
+
+这 12 个接口**全部是纯本地计算**：不访问任何上游、不写盘、不依赖数据库，参数只用于当次计算。
 `/api/v1/*` 与 `/v1/*` 挂同一个 handler（不是 301），参数、响应与限流桶完全共用。
 除二维码外响应都是 `application/json; charset=utf-8`；错误仍是统一三字段错误体。
 
@@ -256,12 +279,16 @@ nginx 侧不再写任何 `Access-Control-*`，否则会出现两个 ACAO 头，�
 | --- | --- | --- |
 | `/v1/text/base64` | `text`（必填，≤8192 字节）、`mode`=`encode`/`decode`（默认 `encode`） | 标准 Base64 编码；解码接受无填充与 URL-safe 变体，非法输入或结果不是 UTF-8 都返回 400 |
 | `/v1/text/hash` | `text`（必填，≤8192 字节）、`algo`=`md5`/`sha1`/`sha256`（默认 `sha256`） | 小写十六进制摘要，算法名大小写不敏感；`sha256("abc") = ba7816bf…f20015ad` |
+| `/v1/text/count` | `text`（必填，≤8192 字节） | 给出 `chars`/`chars_no_space`/`hanzi`/`letters`/`digits`/`words`/`reading_seconds`/`reading_minutes`；单词数按「英文连续字母数字串 + 单个汉字」累计，阅读时长按中文 300 字/分钟、英文 200 词/分钟估算 |
 | `/v1/convert/json` | `text`（必填，≤8192 字节）、`indent`=0–8（默认 2） | 合法 JSON 按 indent 格式化，`indent=0` 压缩成单行并保留键序；非法只回「第 N 行第 M 列（类别）」，**不回显原文** |
+| `/v1/convert/units` | `value`（必填，数字）、`from`、`to`（必填）、`kind`=`length`/`weight`/`temperature`/`area`/`volume`/`data`/`speed`（默认 `length`） | 七类单位互转，`from`/`to` 大小写不敏感并认别名（`meters`、`米`、`m/s`…）；数据按 1024 进位、温度走摄氏度换算；结果保留约 12 位有效数字，未知单位 400 且 hint 列出该类全部单位 |
+| `/v1/color` | `value`（必填）、`to`=`hex`/`rgb`/`hsl`/`hsv`（默认 `hex`） | 接受 `#ff6ad9`、`#f6d`、`rgb(…)`、`hsl(…)`、`hsv(…)` 与 24 个中英文色名；无论 `to` 取什么，都同时返回四种写法，外加 `luminance`（WCAG 相对亮度）、`brightness`（0–255 感知亮度）与 `is_dark` |
 | `/v1/time/convert` | `from`（默认 `default_tz`）、`to`（必填）、`at`（可选） | `at` 支持 RFC3339 或 Unix 秒，缺省当前时刻；返回两侧的 `iso`/`offset`/`weekday`/`weekday_zh`/`date`/`local_time`，并给 `same_offset` |
 | `/v1/misc/date-diff` | `from`、`to`（必填，`YYYY-MM-DD`）、`unit`=`days`/`weeks`/`hours`（默认 `days`） | 按日历日计算，反向为负；`weeks` 为整天数除以 7 截断，`hours` 为整天数 ×24，并给 `same_day` 与两端星期 |
 | `/v1/misc/random` | `type`=`int`/`string`/`uuid`（默认 `int`）、`min`/`max`（int，默认 1–100 闭区间）、`length`（string，1–128，默认 16）、`count`=1–20 | 字符串为大小写字母+数字，`uuid` 为 v4；`count=1` 返回对象、`count>1` 返回数组，与 quote 一致 |
-| `/v1/image/qrcode` | `text`（必填，≤512 字节）、`size`=128–1024（默认 256）、`format`=`svg`、`theme`=`default`/`cyrene`（默认 `default`） | 返回 `Content-Type: image/svg+xml; charset=utf-8` 与 `Cache-Control: public, max-age=3600`；带 4 模块静默区，可直接用 `<img>` 引用；`theme=cyrene` 时背景是 `#ff6ad9` → `#72afec` 从左到右的渐变（SVG 里用 `<defs>` + `linearGradient`），码点用深灰蓝 `#1b1b2f`，照样能扫；错误体仍是 JSON |
+| `/v1/image/qrcode` | `text`（必填，≤512 字节）、`size`=128–1024（默认 256）、`format`=`svg`、`theme`=`default`/`cyrene`（默认 `default`） | 返回 `Content-Type: image/svg+xml; charset=utf-8` 与 `Cache-Control: public, max-age=3600`；带 4 模块静默区，可直接用 `<img>` 引用；`theme=cyrene` 时背景仍是纯白，只把**码点**（深色方块）换成桃粉 `#ff6ad9` → 天蓝 `#72afec` 从左到右的渐变（`<defs>` 里的 `linearGradient`）；已用 `zbarimg` 在 128/256/512 × 三段文本实测可扫；错误体仍是 JSON |
 | `/v1/district` | `query`（必填，≤128 字）、`level`=`province`/`city`/`district`/`street`（可选） | 只查随二进制发布的 `data/places.jsonc`（五级匹配：精确/拼音/前缀/包含/模糊），返回标准名、层级、上级、`location_key`、经纬度、别名、拼音、首字母；认不出 404，**绝不走上游**；`no-store` |
+| `/v1/pinyin` | `text`（必填，≤1024 字节）、`style`=`full`/`initials`/`tone`（默认 `full`） | 字典随二进制发布；`full` 给带空格全拼、`initials` 给声母、`tone` 带声调，非汉字原样保留；多音字取字典里最常见读音 |
 
 示例：
 
@@ -275,6 +302,10 @@ curl -s '127.0.0.1:9094/v1/misc/random?type=uuid&count=2'
 curl -s '127.0.0.1:9094/v1/image/qrcode?text=hello&size=256' -o qr.svg
 curl -s '127.0.0.1:9094/v1/image/qrcode?text=hello&theme=cyrene' -o qr-cyrene.svg
 curl -s '127.0.0.1:9094/v1/district?query=%E5%8D%97%E5%B2%B8'
+curl -s '127.0.0.1:9094/v1/text/count?text=%E5%8D%97%E5%B2%B8%E5%8C%BA%20hello'
+curl -s '127.0.0.1:9094/v1/convert/units?value=1&from=km&to=mile&kind=length'
+curl -s '127.0.0.1:9094/v1/color?value=%23ff6ad9&to=hsl'
+curl -s '127.0.0.1:9094/v1/pinyin?text=%E5%8D%97%E5%B2%B8%E5%8C%BA&style=initials'
 ```
 
 这批接口没有 `modules.*` 开关（老接口才有）：它们只依赖二进制里的数据，配置里只需在
@@ -291,11 +322,14 @@ curl -s '127.0.0.1:9094/v1/district?query=%E5%8D%97%E5%B2%B8'
 | `time` | `/v1/time`、`/api/v1/time`、`/v1/time/convert`、`/api/v1/time/convert` | 60 | 时钟类客户端会定时打，给最宽；时区换算共用这个桶 |
 | `weather` | `/v1/weather`、`/api/v1/weather` | 20 | 上游有缓存，按地名+天数分键 |
 | `quote` | `/v1/quote`、`/api/v1/quote` | 10 | 最贵、最容易被刷；兼容路径共用同一个桶 |
-| `text` | `/v1/text/base64`、`/v1/text/hash`（含 `/api/v1` 别名） | 30 | 纯本地计算，按 default 档 |
-| `convert` | `/v1/convert/json`（含 `/api/v1` 别名） | 30 | 纯本地计算，按 default 档 |
+| `text` | `/v1/text/base64`、`/v1/text/hash`、`/v1/text/count`（含 `/api/v1` 别名） | 30 | 纯本地计算，按 default 档 |
+| `pinyin` | `/v1/pinyin`（含 `/api/v1` 别名） | 30 | 查字典纯本地，单独分档 |
+| `convert` | `/v1/convert/json`、`/v1/convert/units`（含 `/api/v1` 别名） | 30 | 纯本地计算，按 default 档 |
+| `color` | `/v1/color`（含 `/api/v1` 别名） | 30 | 颜色解析比四则运算略重，单独分档 |
 | `misc` | `/v1/misc/date-diff`、`/v1/misc/random`（含 `/api/v1` 别名） | 30 | 纯本地计算，按 default 档 |
 | `image` | `/v1/image/qrcode`（含 `/api/v1` 别名） | 30 | SVG 生成比纯文本略重，仍按 default 档 |
 | `district` | `/v1/district`（含 `/api/v1` 别名） | 30 | 只查内存索引，按 default 档 |
+| `almanac` | `/v1/almanac`（含 `/api/v1` 别名） | 20 | 农历要从当天往回定位节气，比纯文本工具略贵；宜忌一天不变，靠缓存挡掉重复计算 |
 | `health` | `/v1/health` | 0（不计入） | 状态灯要能无限打 |
 | `default` | 其他（如 `/v1/openapi.json`） | 30 | 新模块没配额度时的兜底 |
 
@@ -353,6 +387,11 @@ nginx 层（`nginx.conf` 的 http 块）另有一道 `limit_req`：
   `daily=1` 用 `daily_seed_salt` 作 HMAC 密钥，按「客户端 IP + 时区日期」生成 `daily_uuid`
   再据此取句：同一天同一 IP 恒定，不落库也不保存 IP。
 
+- **农历与宜忌**：`lunar-rs` 1.0.0-rc1（寿星天文历算法，零第三方运行时依赖）随二进制发布，
+  农历互转、干支、生肖、节气与当日宜忌全在本地算。`solar_term` 取「当天或最近一次节气」
+  （从当天往回最多 16 天），`jieqi_today` 只在节气当天为 true；宜忌取建除表的结果，算不出就返回空数组。
+  拼音用 `pinyin` 0.11，字典也是编译进二进制的。
+
 ## 边界
 
 - **不保存班级/个人数据**：课程表、值日名单、作业、记事板等私事永不上服务端；
@@ -360,12 +399,12 @@ nginx 层（`nginx.conf` 的 http 块）另有一道 `limit_req`：
 - 不记录调用方自由文本：原始地名只在 `debug` 级日志出现，其余请求信息不落日志。
 - 缓存与限流状态都在进程内存里，重启即清空；上游兜底地名不写盘。
 - 只回答「所有人都一样」的公共事实，不做账号、收藏、个性化。
-- 仅中国大陆天气；almanac（黄历）v1 未实现。
+- 仅中国大陆天气；农历黄历由 `lunar-rs` 本地算，覆盖 1900–2100。
 
 ## 测试与验收
 
 ```bash
-cargo test        # 单元 27 + 集成 31，全部离线
+cargo test        # 单元 39 + 集成 36，全部离线
 cargo build --release
 ```
 
@@ -385,9 +424,16 @@ CORS 另有两个用例：任意来源（API、错误体、落地页、`/assets/
 MD5/SHA-1/SHA-256）、JSON 格式化/压缩与行列号错误不回显原文、时区换算双向 ISO/偏移/星期与
 Unix 秒入参、日期差三种单位与负值、随机 int/string/uuid 形状与越界、二维码 SVG 的
 Content-Type/缓存头/512 字节边界（以及 `theme` 缺省与 `default` 逐字节一致、`cyrene` 的
-`linearGradient` 与两个色标、非法 `theme` 返回 400），以及行政区划的命中、层级过滤与 404
-（并断言 mock 上游 0 次调用）。
-另有限流用例逐条覆盖 8 个新接口的 429 与模块归属，以及 OpenAPI 的 tag 分组、中文标题/说明/
+`linearGradient` 与两个色标、码点 path 引用渐变且背景仍是纯白、非法 `theme` 返回 400），
+以及行政区划的命中、层级过滤与 404（并断言 mock 上游 0 次调用）。
+
+农历与第二批工具的用例：`/v1/almanac` 按 `date=2026-10-30` 锁定农历九月廿一、丙午年、生肖马、
+三柱干支、霜降与 `jieqi_today` 的两种取值、闰月（`闰六月`）、春节当天 `festivals` 含「春节」，
+非法日期（`2026-02-30`/`2026-1-1`/`1899-12-31`/`2101-01-01`）与非法时区一律 400；拼音三种风格
+（`nan an qu`/`naq`/`nán àn qū`）与非汉字保留；字数统计的各类计数与空文本归零；单位换算的
+km→mile、100℃→℉、1GB→1024MB、1 亩→666.67㎡，未知单位 400 且 hint 列出该类单位；颜色的
+hex/rgb/hsl 互转、中英文色名与四种非法输入。每个新接口都带 `/api/v1` 兼容路径的逐字节一致性断言。
+另有限流用例逐条覆盖 13 个接口的 429 与模块归属，以及 OpenAPI 的 tag 分组、中文标题/说明/
 参数/字段说明（兼容路径与主接口标题一致并注明等价）。`daily=1` 另有用例验证：同 IP 同日
 两次的 `daily_uuid` 与整句一致、换 IP 必换 uuid、`count>1` 共用同一 uuid、非 daily 不带该
 字段且仍是 5 个字段；单元测试用独立算出的 HMAC 向量锁定 uuid 与取句下标，并验证换日期、
@@ -400,8 +446,8 @@ scripts/smoke.sh                       # 默认 http://127.0.0.1:9094
 scripts/smoke.sh http://127.0.0.1:9095 # 指定地址
 ```
 
-脚本对 SPEC 第八节的七条请求逐条断言（状态码、响应头、字段形状、地名解析结果、
-兼容路径响应一致、almanac 501），打印每条结果，任一失败退出码为 1。
+脚本逐条断言（状态码、响应头、字段形状、地名解析结果、兼容路径响应一致、almanac 的农历字段与
+非法日期、二维码两种 theme、拼音/字数/单位/颜色四件套），打印每条结果，任一失败退出码为 1。
 注意：天气两条会真实访问小米上游，需要外网；网络受限时请先自行配置 HTTP 代理。
 
 ## 许可证
