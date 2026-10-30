@@ -212,7 +212,7 @@ if printf '%s\n' "$PREFLIGHT" | grep -qi '^access-control-allow-origin: \*'; the
 
 # ---------------------------------------------------------------- 9. 二维码主题
 section '9. GET /v1/image/qrcode（默认白底 / theme=cyrene 渐变）'
-req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'size=256'
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'size=512'
 expect_status 200 '二维码（缺省 theme）返回 200'
 expect_module image
 if [ "$CACHE" = "public, max-age=3600" ]; then ok 'Cache-Control = public, max-age=3600'; else bad "Cache-Control 期望 public, max-age=3600，实际 ${CACHE:-<空>}"; fi
@@ -222,13 +222,13 @@ else
   bad '缺省 theme 应保持白底黑码且不含 linearGradient'
 fi
 
-req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'size=256' --data-urlencode 'theme=cyrene'
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'size=512' --data-urlencode 'theme=cyrene'
 expect_status 200 '二维码 theme=cyrene 返回 200'
 expect_module image
-if [[ "$BODY" == *"<linearGradient"* && "$BODY" == *"#ff6ad9"* && "$BODY" == *"#72afec"* ]]; then
-  ok 'theme=cyrene 带 linearGradient 与 #ff6ad9 / #72afec 两个色标'
+if [[ "$BODY" == *"<linearGradient"* && "$BODY" == *"#ff3fc0"* && "$BODY" == *"#4a9af0"* && "$BODY" != *"#8e6d9d"* ]]; then
+  ok 'theme=cyrene 带 linearGradient 与 #ff3fc0 / #4a9af0 两个色标（无灰紫）'
 else
-  bad 'theme=cyrene 缺少 linearGradient 或色标'
+  bad 'theme=cyrene 的色标不对（应为 #ff3fc0 / #4a9af0，且不含灰紫）'
 fi
 if [[ "$BODY" == *"<rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/>"* ]]; then
   ok 'theme=cyrene 背景仍是纯白'
@@ -245,6 +245,27 @@ req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'theme=abc
 expect_status 400 '非法 theme 返回 400'
 expect_module image
 expect_jq 'error.code = bad_request' '.error.code == "bad_request"'
+
+# angle：90 即缺省，45 有手算坐标，非法角度 400。
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'size=512' --data-urlencode 'theme=cyrene' --data-urlencode 'angle=45'
+expect_status 200 '二维码 angle=45 返回 200'
+if [[ "$BODY" == *"x1=\"0.15\" y1=\"0.85\" x2=\"0.85\" y2=\"0.15\""* ]]; then
+  ok 'angle=45 的渐变起止点是 0.15/0.85/0.85/0.15'
+else
+  bad 'angle=45 的渐变坐标不对'
+fi
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'theme=cyrene' --data-urlencode 'angle=999'
+expect_status 400 '非法 angle 返回 400'
+
+# margin：512 默认与显式 4 逐字节一致，2 把码点挪到 M2，越界 400。
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'size=512' --data-urlencode 'theme=cyrene'
+MARGIN_DEFAULT_BODY="$BODY"
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'size=512' --data-urlencode 'theme=cyrene' --data-urlencode 'margin=4'
+if [ "$BODY" = "$MARGIN_DEFAULT_BODY" ]; then ok 'margin=4 与缺省输出逐字节相同'; else bad 'margin=4 应与缺省输出一致'; fi
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'size=512' --data-urlencode 'theme=cyrene' --data-urlencode 'margin=2'
+if [[ "$BODY" == *"<path d=\"M2 2"* ]]; then ok 'margin=2 时码点从 M2 开始'; else bad 'margin=2 未生效'; fi
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'theme=cyrene' --data-urlencode 'margin=9'
+expect_status 400 '非法 margin 返回 400' 
 
 # ---------------------------------------------------------------- 10. 第二批本地工具
 section '10. GET /v1/pinyin'

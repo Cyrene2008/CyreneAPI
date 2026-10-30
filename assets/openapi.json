@@ -926,12 +926,12 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "minimum": 128,
-              "maximum": 1024,
-              "default": 256
+              "minimum": 512,
+              "maximum": 2048,
+              "default": 512
             },
-            "description": "输出边长像素，取值 128–1024，缺省 256。",
-            "example": 256
+            "description": "输出边长（像素），512–2048 的整数，缺省 512。码点尺寸随之变化，越大越容易扫。",
+            "example": 512
           },
           {
             "name": "format",
@@ -957,8 +957,32 @@
               ],
               "default": "default"
             },
-            "description": "配色。缺省 default 为白底黑码，输出与旧版一字节不差；cyrene 背景仍是纯白，只把码点（深色方块）改用桃粉（#ff6ad9）到天蓝（#72afec）的左到右渐变上色，已用 zbarimg 在 128/256/512 三种尺寸实测可扫。",
+            "description": "配色。缺省 default 为白底黑码，输出与旧版一字节不差；cyrene 背景仍是纯白，只把码点（深色方块）换成桃粉 #ff3fc0 → 天蓝 #4a9af0 的两端渐变（不插中间色），两端对白底实测对比度 3.12:1 / 2.93:1。已对部署产物用 rsvg-convert 栅格化、zbarimg 逐张验过 512/768/1024/2048 四种尺寸 × 三段文本，外加五档角度与静默区 1–8。",
             "example": "cyrene"
+          },
+          {
+            "name": "angle",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 360,
+              "default": 90
+            },
+            "description": "渐变方向，0–360 的整数，缺省 90。90 = 从左到右（渐变色的惯用方向）、0 = 从下到上、180 = 从上到下、45 = 左下到右上；任意角度都支持，只在 theme=cyrene 时生效。",
+            "example": 90
+          },
+          {
+            "name": "margin",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "default": 4
+            },
+            "description": "静默区宽度，1–8 的整数（模块数），缺省 4，即标准静默区。只在 theme=cyrene 时生效；default 主题忽略它，输出的静默区恒为 4。",
+            "example": 4
           }
         ],
         "responses": {
@@ -2492,12 +2516,12 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "minimum": 128,
-              "maximum": 1024,
-              "default": 256
+              "minimum": 512,
+              "maximum": 2048,
+              "default": 512
             },
-            "description": "输出边长像素，取值 128–1024，缺省 256。",
-            "example": 256
+            "description": "输出边长（像素），512–2048 的整数，缺省 512。码点尺寸随之变化，越大越容易扫。",
+            "example": 512
           },
           {
             "name": "format",
@@ -2523,8 +2547,32 @@
               ],
               "default": "default"
             },
-            "description": "配色。缺省 default 为白底黑码，输出与旧版一字节不差；cyrene 背景仍是纯白，只把码点（深色方块）改用桃粉（#ff6ad9）到天蓝（#72afec）的左到右渐变上色，已用 zbarimg 在 128/256/512 三种尺寸实测可扫。",
+            "description": "配色。缺省 default 为白底黑码，输出与旧版一字节不差；cyrene 背景仍是纯白，只把码点（深色方块）换成桃粉 #ff3fc0 → 天蓝 #4a9af0 的两端渐变（不插中间色），两端对白底实测对比度 3.12:1 / 2.93:1。已对部署产物用 rsvg-convert 栅格化、zbarimg 逐张验过 512/768/1024/2048 四种尺寸 × 三段文本，外加五档角度与静默区 1–8。",
             "example": "cyrene"
+          },
+          {
+            "name": "angle",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 360,
+              "default": 90
+            },
+            "description": "渐变方向，0–360 的整数，缺省 90。90 = 从左到右（渐变色的惯用方向）、0 = 从下到上、180 = 从上到下、45 = 左下到右上；任意角度都支持，只在 theme=cyrene 时生效。",
+            "example": 90
+          },
+          {
+            "name": "margin",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "default": 4
+            },
+            "description": "静默区宽度，1–8 的整数（模块数），缺省 4，即标准静默区。只在 theme=cyrene 时生效；default 主题忽略它，输出的静默区恒为 4。",
+            "example": 4
           }
         ],
         "responses": {

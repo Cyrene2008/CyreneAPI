@@ -193,7 +193,7 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 | GET | `/v1/time/convert?from=&to=&at=` | 两地时区换算；`at` 为 RFC3339 或 Unix 秒，缺省当前时刻 |
 | GET | `/v1/misc/date-diff?from=&to=&unit=` | 日期差；`unit` 为 `days`/`weeks`/`hours` |
 | GET | `/v1/misc/random?type=&min=&max=&length=&count=` | 随机 int / string / uuid v4；`count` 1–20 |
-| GET | `/v1/image/qrcode?text=&size=&format=&theme=` | 二维码 SVG；`size` 128–1024；`text` ≤ 512 字节；`theme` 为 `default`（白底黑码，缺省）或 `cyrene`（桃粉到天蓝的渐变底） |
+| GET | `/v1/image/qrcode?text=&size=&format=&theme=&angle=&margin=` | 二维码 SVG；`size` 512–2048；`text` ≤ 512 字节；`theme` 为 `default`（白底黑码，缺省）或 `cyrene`（码点用 `#ff3fc0`→`#4a9af0` 两端渐变上色，对白底 3.12:1 / 2.93:1），`angle` 给渐变方向（0–360 整数，默认 90 = 从左到右），`margin` 给静默区宽度（1–8，默认 4） |
 | GET | `/v1/district?query=&level=` | 本地行政区划解析；`level` 可过滤层级；认不出 404 |
 | GET | `/v1/openapi.json` | 静态 OpenAPI 3.1 |
 | GET | `/api/v1/time` | 与 `/v1/time` **完全等价**（同一 handler，非 301） |
@@ -286,7 +286,7 @@ curl -s '127.0.0.1:9094/v1/almanac'   # 配置时区的今天
 | `/v1/time/convert` | `from`（默认 `default_tz`）、`to`（必填）、`at`（可选） | `at` 支持 RFC3339 或 Unix 秒，缺省当前时刻；返回两侧的 `iso`/`offset`/`weekday`/`weekday_zh`/`date`/`local_time`，并给 `same_offset` |
 | `/v1/misc/date-diff` | `from`、`to`（必填，`YYYY-MM-DD`）、`unit`=`days`/`weeks`/`hours`（默认 `days`） | 按日历日计算，反向为负；`weeks` 为整天数除以 7 截断，`hours` 为整天数 ×24，并给 `same_day` 与两端星期 |
 | `/v1/misc/random` | `type`=`int`/`string`/`uuid`（默认 `int`）、`min`/`max`（int，默认 1–100 闭区间）、`length`（string，1–128，默认 16）、`count`=1–20 | 字符串为大小写字母+数字，`uuid` 为 v4；`count=1` 返回对象、`count>1` 返回数组，与 quote 一致 |
-| `/v1/image/qrcode` | `text`（必填，≤512 字节）、`size`=128–1024（默认 256）、`format`=`svg`、`theme`=`default`/`cyrene`（默认 `default`） | 返回 `Content-Type: image/svg+xml; charset=utf-8` 与 `Cache-Control: public, max-age=3600`；带 4 模块静默区，可直接用 `<img>` 引用；`theme=cyrene` 时背景仍是纯白，只把**码点**（深色方块）换成桃粉 `#ff6ad9` → 天蓝 `#72afec` 从左到右的渐变（`<defs>` 里的 `linearGradient`）；已用 `zbarimg` 在 128/256/512 × 三段文本实测可扫；错误体仍是 JSON |
+| `/v1/image/qrcode` | `text`（必填，≤512 字节）、`size`=512–2048（默认 512）、`format`=`svg`、`theme`=`default`/`cyrene`（默认 `default`）、`angle`=0–360 整数（默认 90）、`margin`=1–8 整数（默认 4） | 返回 `Content-Type: image/svg+xml; charset=utf-8` 与 `Cache-Control: public, max-age=3600`；缺省 4 模块静默区，可直接用 `<img>` 引用；`theme=cyrene` 时背景仍是纯白，只把**码点**（深色方块）换成桃粉 `#ff3fc0` → 天蓝 `#4a9af0` 的两端渐变（`<defs>` 里的 `linearGradient`，不插中间色，避免发浑），两端对白底实测对比度 3.12:1 / 2.93:1；`angle` 按 CSS 习惯给方向——`90` 从左到右（默认）、`0` 从下到上、`180` 从上到下、`45` 左下到右上，任意角度都支持；`margin` 是四周静默区的模块数，`4` 即标准静默区，`2` 会把码点挪到 `M2`；两个参数都只在 `cyrene` 主题下生效，`default` 主题忽略它们（但写错仍 400）；线上验收走「云机出图 → scp 回家机复核」，512/768/1024/2048 × 三段文本 × 两主题、四尺寸 × 五角度、512/1024 × margin 1–8 全部 `zbarimg` 可扫；错误体仍是 JSON |
 | `/v1/district` | `query`（必填，≤128 字）、`level`=`province`/`city`/`district`/`street`（可选） | 只查随二进制发布的 `data/places.jsonc`（五级匹配：精确/拼音/前缀/包含/模糊），返回标准名、层级、上级、`location_key`、经纬度、别名、拼音、首字母；认不出 404，**绝不走上游**；`no-store` |
 | `/v1/pinyin` | `text`（必填，≤1024 字节）、`style`=`full`/`initials`/`tone`（默认 `full`） | 字典随二进制发布；`full` 给带空格全拼、`initials` 给声母、`tone` 带声调，非汉字原样保留；多音字取字典里最常见读音 |
 
@@ -404,7 +404,7 @@ nginx 层（`nginx.conf` 的 http 块）另有一道 `limit_req`：
 ## 测试与验收
 
 ```bash
-cargo test        # 单元 39 + 集成 36，全部离线
+cargo test        # 单元 41 + 集成 38，全部离线
 cargo build --release
 ```
 
@@ -424,7 +424,8 @@ CORS 另有两个用例：任意来源（API、错误体、落地页、`/assets/
 MD5/SHA-1/SHA-256）、JSON 格式化/压缩与行列号错误不回显原文、时区换算双向 ISO/偏移/星期与
 Unix 秒入参、日期差三种单位与负值、随机 int/string/uuid 形状与越界、二维码 SVG 的
 Content-Type/缓存头/512 字节边界（以及 `theme` 缺省与 `default` 逐字节一致、`cyrene` 的
-`linearGradient` 与两个色标、码点 path 引用渐变且背景仍是纯白、非法 `theme` 返回 400），
+`linearGradient` 与两个色标、码点 path 引用渐变且背景仍是纯白、`angle=90` 与缺省输出逐字节一致、
+`angle=45` 的四个坐标与手算相符、非法 `angle` 返回 400、非法 `theme` 返回 400），
 以及行政区划的命中、层级过滤与 404（并断言 mock 上游 0 次调用）。
 
 农历与第二批工具的用例：`/v1/almanac` 按 `date=2026-10-30` 锁定农历九月廿一、丙午年、生肖马、
@@ -445,6 +446,19 @@ hex/rgb/hsl 互转、中英文色名与四种非法输入。每个新接口都�
 scripts/smoke.sh                       # 默认 http://127.0.0.1:9094
 scripts/smoke.sh http://127.0.0.1:9095 # 指定地址
 ```
+
+二维码可扫性（需要 `rsvg-convert` 与 `zbarimg`）走「云机出图 → 家机复核」：
+
+```bash
+scp scripts/qr-scan-cloud.sh oldhouse:/opt/xishu/   # 云机上装好两个工具后
+ssh oldhouse 'bash /opt/xishu/qr-scan-cloud.sh /opt/xishu/qr-png'
+scp -r oldhouse:/opt/xishu/qr-png /root/.hermes/cache/scratch/
+zbarimg --quiet --raw /root/.hermes/cache/scratch/qr-png/*.png
+```
+
+云机脚本对着**已部署**的二进制取 SVG、就地栅格化：512/768/1024/2048 × 三段文本 × 两种主题，
+外加四尺寸 × 五个角度（0/45/135/270/360）与 512/1024 × 静默区 1–8，共 60 张；PNG scp 回家机后用本地 `zbarimg` 再扫一遍，
+两处结论一致才算通过。`scripts/qr-scan-check.sh` 留作本地开发自测。
 
 脚本逐条断言（状态码、响应头、字段形状、地名解析结果、兼容路径响应一致、almanac 的农历字段与
 非法日期、二维码两种 theme、拼音/字数/单位/颜色四件套），打印每条结果，任一失败退出码为 1。

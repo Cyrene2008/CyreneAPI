@@ -1051,7 +1051,7 @@ async fn random_tool_covers_int_string_uuid() {
 #[tokio::test]
 async fn qrcode_tool_serves_svg_with_cache_header() {
     let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
-    let path = format!("/image/qrcode?{}", q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "320")]));
+    let path = format!("/image/qrcode?{}", q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "512")]));
     let (status, headers, bytes) = get_bytes(&format!("{url}/v1{path}")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
     assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml; charset=utf-8");
@@ -1059,8 +1059,8 @@ async fn qrcode_tool_serves_svg_with_cache_header() {
     assert_eq!(headers["x-xishu-module"], "image");
     let svg = String::from_utf8(bytes.clone()).expect("SVG 应是 UTF-8");
     assert!(svg.starts_with("<svg "), "响应应以 <svg 开头：{}", &svg[..60.min(svg.len())]);
-    assert!(svg.contains("width=\"320\""), "size 应落到 width 属性");
-    assert!(svg.contains("height=\"320\""));
+    assert!(svg.contains("width=\"512\""), "size 应落到 width 属性");
+    assert!(svg.contains("height=\"512\""));
     assert!(svg.contains("shape-rendering=\"crispEdges\""));
     assert!(svg.trim_end().ends_with("</svg>"));
     assert!(svg.contains("<path d=\"M4 4"), "应带 4 模块静默区");
@@ -1083,8 +1083,8 @@ async fn qrcode_tool_serves_svg_with_cache_header() {
     assert_eq!(headers[header::CACHE_CONTROL], "no-store");
 
     for query in [
-        q(&[("text", "hello"), ("size", "127")]),
-        q(&[("text", "hello"), ("size", "1025")]),
+        q(&[("text", "hello"), ("size", "511")]),
+        q(&[("text", "hello"), ("size", "2049")]),
         q(&[("text", "hello"), ("size", "abc")]),
         q(&[("text", "hello"), ("format", "png")]),
         String::new(),
@@ -1098,12 +1098,12 @@ async fn qrcode_tool_serves_svg_with_cache_header() {
 #[tokio::test]
 async fn qrcode_theme_keeps_default_bytes_and_paints_cyrene_gradient() {
     let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
-    let base = q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "320")]);
+    let base = q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "512")]);
 
     // 缺省与显式 theme=default 必须逐字节相同，且仍是原来的白底黑码。
     let (status, headers, plain) = get_bytes(&format!("{url}/v1/image/qrcode?{base}")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
-    let explicit_query = q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "320"), ("theme", "default")]);
+    let explicit_query = q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "512"), ("theme", "default")]);
     let (status, _, explicit) = get_bytes(&format!("{url}/v1/image/qrcode?{explicit_query}")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
     assert_eq!(plain, explicit, "theme 缺省与 theme=default 必须逐字节相同");
@@ -1115,19 +1115,20 @@ async fn qrcode_theme_keeps_default_bytes_and_paints_cyrene_gradient() {
     assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml; charset=utf-8");
 
     // cyrene：白底不动，码点 path 本身用渐变；<defs> 里是 90deg 的桃粉→天蓝。
-    let themed_query = q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "320"), ("theme", "cyrene")]);
+    let themed_query = q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "512"), ("theme", "cyrene")]);
     let (status, headers, bytes) = get_bytes(&format!("{url}/v1/image/qrcode?{themed_query}")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
     assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml; charset=utf-8");
     assert_eq!(headers[header::CACHE_CONTROL], "public, max-age=3600");
     let themed = String::from_utf8(bytes).expect("SVG 应是 UTF-8");
     assert!(
-        themed.contains("<defs><linearGradient id=\"cyrene\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">"),
-        "cyrene 应带从左到右的 linearGradient：{themed}"
+        themed.contains("<defs><linearGradient id=\"cyrene\" x1=\"0.00\" y1=\"0.50\" x2=\"1.00\" y2=\"0.50\">"),
+        "cyrene 缺省（angle=90）应是水平渐变：{themed}"
     );
-    for stop in ["<stop offset=\"0\" stop-color=\"#ff6ad9\"/>", "<stop offset=\"1\" stop-color=\"#72afec\"/>"] {
+    for stop in ["<stop offset=\"0\" stop-color=\"#ff3fc0\"/>", "<stop offset=\"1\" stop-color=\"#4a9af0\"/>"] {
         assert!(themed.contains(stop), "cyrene 缺少色标 {stop}：{themed}");
     }
+    assert!(!themed.contains("#8e6d9d"), "灰紫中间色已移除：{themed}");
     assert!(themed.contains("<rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/>"), "cyrene 背景必须仍是纯白：{themed}");
     assert!(themed.contains("fill=\"url(#cyrene)\""), "码点应引用渐变：{themed}");
     assert!(!themed.contains("fill=\"url(#cyrene)\"/><path"), "渐变不能铺在背景 rect 上：{themed}");
@@ -1141,6 +1142,83 @@ async fn qrcode_theme_keeps_default_bytes_and_paints_cyrene_gradient() {
     assert_eq!(body["error"]["code"], "bad_request");
     assert_eq!(headers[header::CONTENT_TYPE], "application/json; charset=utf-8");
     assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+}
+
+/// 静默区 margin：只在 cyrene 主题下生效，512 默认与显式 4 逐字节一致，2 会把码点挪到 M2。
+#[tokio::test]
+async fn qrcode_margin_moves_the_quiet_zone() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+
+    let implicit = q(&[("text", "hello"), ("size", "512"), ("theme", "cyrene")]);
+    let explicit = q(&[("text", "hello"), ("size", "512"), ("theme", "cyrene"), ("margin", "4")]);
+    let (_, _, left) = get_bytes(&format!("{url}/v1/image/qrcode?{implicit}")).await;
+    let (_, _, right) = get_bytes(&format!("{url}/v1/image/qrcode?{explicit}")).await;
+    assert_eq!(left, right, "margin=4 必须与缺省输出逐字节相同");
+    assert!(String::from_utf8(left).unwrap().contains("<path d=\"M4 4"), "静默区应仍是 4 模块");
+
+    let tight = q(&[("text", "hello"), ("size", "512"), ("theme", "cyrene"), ("margin", "2")]);
+    let (_, _, bytes) = get_bytes(&format!("{url}/v1/image/qrcode?{tight}")).await;
+    let svg = String::from_utf8(bytes).unwrap();
+    assert!(svg.contains("<path d=\"M2 2"), "margin=2 时码点应从 M2 开始：{svg}");
+
+    // default 主题无视 margin：输出不变。
+    let plain = q(&[("text", "hello"), ("size", "512")]);
+    let with_margin = q(&[("text", "hello"), ("size", "512"), ("margin", "2")]);
+    let (_, _, left) = get_bytes(&format!("{url}/v1/image/qrcode?{plain}")).await;
+    let (_, _, right) = get_bytes(&format!("{url}/v1/image/qrcode?{with_margin}")).await;
+    assert_eq!(left, right, "theme=default 不应受 margin 影响");
+
+    // 越界或写错一律 400（default 主题也照样校验，不悄悄吞掉写错的参数）。
+    for (bad, theme) in [("0", "cyrene"), ("9", "cyrene"), ("-2", "cyrene"), ("abc", "cyrene"), ("0", "default")] {
+        let (status, body, _) = get_json(&format!(
+            "{url}/v1/image/qrcode?{}",
+            q(&[("text", "hello"), ("theme", theme), ("margin", bad)])
+        ))
+        .await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "margin={bad} theme={theme}");
+        assert_eq!(body["error"]["code"], "bad_request", "margin={bad} theme={theme}");
+        assert!(body["error"]["hint"].as_str().unwrap().contains("1–8"), "margin={bad} theme={theme}");
+    }
+}
+
+#[tokio::test]
+async fn qrcode_angle_controls_gradient_direction() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+
+    // angle=90 就是缺省的从左到右：与不传 angle 逐字节相同。
+    let plain = q(&[("text", "hello"), ("size", "512"), ("theme", "cyrene")]);
+    let with_default = q(&[("text", "hello"), ("size", "512"), ("theme", "cyrene"), ("angle", "90")]);
+    let (_, _, left) = get_bytes(&format!("{url}/v1/image/qrcode?{plain}")).await;
+    let (_, _, right) = get_bytes(&format!("{url}/v1/image/qrcode?{with_default}")).await;
+    assert_eq!(left, right, "angle=90 必须与缺省输出逐字节相同");
+
+    // 45 = 左下到右上：x1=0.15 y1=0.85 x2=0.85 y2=0.15（sin/cos ≈ 0.7071）。
+    let angled = q(&[("text", "hello"), ("size", "512"), ("theme", "cyrene"), ("angle", "45")]);
+    let (_, _, bytes) = get_bytes(&format!("{url}/v1/image/qrcode?{angled}")).await;
+    let svg = String::from_utf8(bytes).expect("SVG 应是 UTF-8");
+    assert!(
+        svg.contains("x1=\"0.15\" y1=\"0.85\" x2=\"0.85\" y2=\"0.15\""),
+        "angle=45 的起止点应是 0.15/0.85/0.85/0.15：{svg}"
+    );
+
+    // default 主题无视 angle：输出仍与不带 angle 时逐字节相同。
+    let plain_default = q(&[("text", "hello"), ("size", "512")]);
+    let with_angle = q(&[("text", "hello"), ("size", "512"), ("angle", "45")]);
+    let (_, _, left) = get_bytes(&format!("{url}/v1/image/qrcode?{plain_default}")).await;
+    let (_, _, right) = get_bytes(&format!("{url}/v1/image/qrcode?{with_angle}")).await;
+    assert_eq!(left, right, "theme=default 不应受 angle 影响");
+
+    // 非法角度一律 400。
+    for bad in ["-1", "361", "999", "abc", "90.5"] {
+        let (status, body, _) = get_json(&format!(
+            "{url}/v1/image/qrcode?{}",
+            q(&[("text", "hello"), ("theme", "cyrene"), ("angle", bad)])
+        ))
+        .await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "angle={bad}");
+        assert_eq!(body["error"]["code"], "bad_request", "angle={bad}");
+        assert!(body["error"]["hint"].as_str().unwrap().contains("90 是从左到右"), "angle={bad}");
+    }
 }
 
 #[tokio::test]
