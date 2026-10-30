@@ -1,0 +1,26 @@
+[Unit]
+Description=昔枢 CyreneAPI（公共时间 / 天气 / 语录 / 地名解析）
+Documentation=https://api.cyrene.hk/v1/openapi.json
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 二进制、config.json 与 data/ 必须在同一目录：程序按二进制所在目录找配置和数据。
+WorkingDirectory=/opt/xishu
+ExecStart=/opt/xishu/xishu
+Restart=on-failure
+RestartSec=3
+# 首次启动需要在 WorkingDirectory 写默认 config.json，因此该目录可写、其余只读。
+User=xishu
+Group=xishu
+Environment=RUST_LOG=info
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/xishu
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

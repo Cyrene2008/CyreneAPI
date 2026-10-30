@@ -1,0 +1,16 @@
+{
+  "listen": "127.0.0.1:9094",
+  "default_tz": "Asia/Shanghai",
+  "modules": {"time": true, "weather": true, "quote": true, "almanac": false},
+  "weather": {
+    "upstream": "https://weatherapi.market.xiaomi.com/wtr-v3/weather/all",
+    "app_key": "weather20151024",
+    "sign": "zUFJoAR2ZVrDy1vF3D07",
+    "cache_ttl_seconds": 600,
+    "timeout_seconds": 10
+  },
+  "quote": {"daily_seed_salt": "xishu"},
+  "cache_ttl_seconds": {"place": 3600},
+  "ratelimit": {"per_minute": 60, "enabled": true},
+  "log_level": "info"
+}

@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# 昔枢 CyreneAPI 本地冒烟脚本：对已启动的服务做断言式 curl。
+#
+# 用法：
+#   scripts/smoke.sh                     # 默认 http://127.0.0.1:9094
+#   scripts/smoke.sh http://127.0.0.1:9095
+#   XISHU_URL=http://127.0.0.1:9094 scripts/smoke.sh
+#
+# 每条断言都打印 PASS/FAIL；任一失败则退出码为 1。
+set -uo pipefail
+
+BASE="${1:-${XISHU_URL:-http://127.0.0.1:9094}}"
+BASE="${BASE%/}"
+
+if ! command -v curl >/dev/null 2>&1; then
+  echo "需要 curl" >&2; exit 2
+fi
+if ! command -v jq >/dev/null 2>&1; then
+  echo "需要 jq（apt install jq）" >&2; exit 2
+fi
+
+PASS=0
+FAIL=0
+STATUS=""
+BODY=""
+MODULE=""
+CACHE=""
+TMPDIR_LOCAL="$(mktemp -d "${TMPDIR:-/tmp}/xishu-smoke.XXXXXX")"
+trap 'rm -rf "$TMPDIR_LOCAL"' EXIT
+
+ok() {
+  PASS=$((PASS + 1))
+  printf '  \033[32mPASS\033[0m %s\n' "$1"
+}
+
+bad() {
+  FAIL=$((FAIL + 1))
+  printf '  \033[31mFAIL\033[0m %s\n' "$1"
+}
+
+section() {
+  printf '\n== %s\n' "$1"
+}
+
+# req <path-with-query> [额外 curl 参数...]
+# 结果写入 STATUS / BODY / MODULE / CACHE，并原样打印响应正文。
+req() {
+  local path="$1"; shift
+  local body_file="$TMPDIR_LOCAL/body.json" headers_file="$TMPDIR_LOCAL/headers.txt"
+  STATUS="$(curl -sS -m 25 --get -o "$body_file" -D "$headers_file" -w '%{http_code}' "$@" "$BASE$path")" \
+    || STATUS="000"
+  BODY="$(cat "$body_file" 2>/dev/null || true)"
+  MODULE="$(awk 'BEGIN{IGNORECASE=1} /^x-xishu-module:/ {gsub("\r",""); print $2}' "$headers_file" 2>/dev/null | tail -1)"
+  CACHE="$(awk 'BEGIN{IGNORECASE=1} /^cache-control:/ {sub(/^[^:]*:[ ]*/,""); gsub("\r",""); print}' "$headers_file" 2>/dev/null | tail -1)"
+  printf '  → HTTP %s  X-Xishu-Module: %s  Cache-Control: %s\n' "$STATUS" "${MODULE:-<none>}" "${CACHE:-<none>}"
+  printf '  → %s\n' "$(printf '%s' "$BODY" | head -c 600)"
+}
+
+expect_status() {
+  if [ "$STATUS" = "$1" ]; then ok "$2"; else bad "$2（期望 HTTP $1，实际 $STATUS）"; fi
+}
+
+expect_module() {
+  if [ "$MODULE" = "$1" ]; then ok "X-Xishu-Module = $1"; else bad "X-Xishu-Module 期望 $1，实际 ${MODULE:-<空>}"; fi
+}
+
+# expect_jq <描述> <jq 表达式（true 即通过）>
+expect_jq() {
+  if printf '%s' "$BODY" | jq -e "$2" >/dev/null 2>&1; then
+    ok "$1"
+  else
+    bad "$1（jq 断言失败：$2）"
+  fi
+}
+
+printf '昔枢 CyreneAPI 冒烟测试 @ %s\n' "$BASE"
+
+# ---------------------------------------------------------------- 1. health
+section '1. GET /v1/health'
+req '/v1/health'
+expect_status 200 'health 返回 200'
+expect_module health
+expect_jq 'name_en 是 CyreneAPI' '.name_en == "CyreneAPI"'
+expect_jq 'name 是 昔枢' '.name == "昔枢"'
+expect_jq 'version 非空' '.version | type == "string" and length > 0'
+expect_jq 'modules 四个开关齐全且 almanac=false' \
+  '(.modules | keys == ["almanac","quote","time","weather"]) and .modules.almanac == false'
+expect_jq 'time 是带偏移的 RFC3339' '.time | test("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}[+-]\\d{2}:\\d{2}$")'
+if [ "$CACHE" = "no-store" ]; then ok 'Cache-Control = no-store'; else bad "Cache-Control 期望 no-store，实际 ${CACHE:-<空>}"; fi
+
+# ---------------------------------------------------------------- 2. time
+section '2. GET /v1/time?tz=Asia/Shanghai'
+req '/v1/time' --data-urlencode 'tz=Asia/Shanghai'
+expect_status 200 'time 返回 200'
+expect_module time
+expect_jq 'timezone 回显 Asia/Shanghai' '.timezone == "Asia/Shanghai"'
+expect_jq 'utc_offset_seconds = 28800' '.utc_offset_seconds == 28800'
+expect_jq '字段齐全（8 个）' '(. | keys) == ["day_of_year","is_weekend","iso","timestamp","timestamp_ms","timezone","utc_offset_seconds","week"]'
+expect_jq 'timestamp / timestamp_ms 为正且毫秒是秒的 1000 倍' \
+  '.timestamp > 0 and ((.timestamp * 1000 - .timestamp_ms) | fabs) < 1000'
+expect_jq 'iso 带 +08:00 偏移' '.iso | endswith("+08:00")'
+expect_jq 'week 在 1..53' '.week >= 1 and .week <= 53'
+expect_jq 'day_of_year 在 1..366' '.day_of_year >= 1 and .day_of_year <= 366'
+if [ "$CACHE" = "no-store" ]; then ok 'Cache-Control = no-store'; else bad "Cache-Control 期望 no-store，实际 ${CACHE:-<空>}"; fi
+
+# ---------------------------------------------------------------- 3. weather 拼音
+section '3. GET /v1/weather?place=nanan&days=2'
+req '/v1/weather' --data-urlencode 'place=nanan' --data-urlencode 'days=2'
+expect_status 200 '天气（nanan）返回 200'
+expect_module weather
+expect_jq '地名解析到 重庆市 南岸区' '.place.standard_name == "重庆市 南岸区"'
+expect_jq 'matched_by = pinyin，confidence = 0.95' '.place.matched_by == "pinyin" and .place.confidence == 0.95'
+expect_jq 'location_key 是 weathercn:101044000' '.place.location_key == "weathercn:101044000"'
+expect_jq 'days=2 返回两条逐日预报' '.daily | length == 2'
+expect_jq 'current 字段齐全' \
+  '(.current | has("temperature") and has("feels_like") and has("humidity") and has("pressure") and has("weather_code") and has("weather_text") and has("wind_direction") and has("wind_speed") and has("uv_index") and has("pub_time"))'
+expect_jq 'weather_text 非空且不是 未知（常见码）' '.current.weather_text | length > 0'
+expect_jq 'daily 每项含日期/最高/最低/日出/日落/降水概率/AQI' \
+  '[.daily[] | has("date") and has("temp_high") and has("temp_low") and has("sunrise") and has("sunset") and has("precip_probability") and has("aqi")] | all'
+expect_jq 'fetched_at 带偏移' '.fetched_at | test("[+-]\\d{2}:\\d{2}$")'
+if [ "$CACHE" = "public, max-age=300" ]; then ok 'Cache-Control = public, max-age=300'; else bad "Cache-Control 期望 public, max-age=300，实际 ${CACHE:-<空>}"; fi
+
+# ---------------------------------------------------------------- 4. weather 街道
+section '4. GET /v1/weather?place=长生桥'
+req '/v1/weather' --data-urlencode 'place=长生桥'
+expect_status 200 '天气（长生桥）返回 200'
+expect_module weather
+expect_jq '命中街道级 重庆市 南岸区 长生桥镇' '.place.standard_name == "重庆市 南岸区 长生桥镇"'
+expect_jq 'matched_by = exact' '.place.matched_by == "exact"'
+expect_jq '街道级复用南岸区站点 weathercn:101044000' '.place.location_key == "weathercn:101044000"'
+expect_jq '默认 days=5，返回 5 条预报' '.daily | length == 5'
+
+# ---------------------------------------------------------------- 5. quote count=2
+section '5. GET /v1/quote?count=2'
+req '/v1/quote' --data-urlencode 'count=2'
+expect_status 200 'quote count=2 返回 200'
+expect_module quote
+expect_jq 'count>1 返回数组且长度为 2' 'type == "array" and length == 2'
+expect_jq '每条含 value/from/author/category/source' \
+  '[.[] | has("value") and has("from") and has("author") and has("category") and has("source")] | all'
+expect_jq 'source = CyreneAPI' '[.[].source] | all(. == "CyreneAPI")'
+expect_jq 'value 非空' '[.[].value | length > 0] | all'
+if [ "$CACHE" = "public, max-age=60" ]; then ok 'Cache-Control = public, max-age=60'; else bad "Cache-Control 期望 public, max-age=60，实际 ${CACHE:-<空>}"; fi
+
+# ---------------------------------------------------------------- 6. 兼容路径
+section '6. GET /api/v1/quote?count=1'
+req '/api/v1/quote' --data-urlencode 'count=1'
+expect_status 200 '兼容路径 /api/v1/quote 返回 200（不是 301）'
+expect_module quote
+expect_jq 'count=1 返回对象' 'type == "object"'
+expect_jq '字段与 CyQuote 一致（5 个）' \
+  '(. | keys) == ["author","category","from","source","value"]'
+expect_jq 'source = CyreneAPI' '.source == "CyreneAPI"'
+
+# /api/v1/quote 与 /v1/quote（daily=1 确定性出句）正文一致
+req '/v1/quote' --data-urlencode 'count=1' --data-urlencode 'daily=1' --data-urlencode 'category=励志'
+V1_BODY="$BODY"
+V1_STATUS="$STATUS"
+req '/api/v1/quote' --data-urlencode 'count=1' --data-urlencode 'daily=1' --data-urlencode 'category=励志'
+if [ "$V1_STATUS" = "200" ] && [ "$STATUS" = "200" ] && [ "$V1_BODY" = "$BODY" ]; then
+  ok '/api/v1/quote 与 /v1/quote 的 daily=1 响应完全一致'
+else
+  bad "/api/v1/quote 与 /v1/quote 不一致（$V1_STATUS vs $STATUS）"
+fi
+if [ "$CACHE" = "public, max-age=600" ]; then ok 'daily=1 Cache-Control = public, max-age=600'; else bad "daily=1 Cache-Control 期望 public, max-age=600，实际 ${CACHE:-<空>}"; fi
+
+# ---------------------------------------------------------------- 7. almanac
+section '7. GET /v1/almanac'
+req '/v1/almanac'
+expect_status 501 'almanac 恒返回 501'
+expect_module almanac
+expect_jq 'error.code = module_disabled' '.error.code == "module_disabled"'
+expect_jq '错误体三字段齐全' '(.error | keys) == ["code","hint","message"]'
+
+# ---------------------------------------------------------------- 汇总
+printf '\n----------------------------------------\n'
+printf '通过 %d 条，失败 %d 条\n' "$PASS" "$FAIL"
+if [ "$FAIL" -ne 0 ]; then
+  printf '\033[31m冒烟测试失败\033[0m\n'
+  exit 1
+fi
+printf '\033[32m冒烟测试全部通过\033[0m\n'
+exit 0

@@ -1,0 +1,16 @@
+# Rust 构建产物
+/target/
+
+# 落地页构建产物：源码在另一个仓库（CyreneAPIWeb），构建后拷进来，不入库
+/www/
+
+# 本机实例配置（config.example.json 是样例，必须入库）
+/config.json
+
+# 运行日志
+*.log
+
+# 生成地名索引时留下的 Python 缓存 / 虚拟环境
+__pycache__/
+*.pyc
+.venv/

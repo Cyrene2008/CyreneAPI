@@ -1,0 +1,27 @@
+昔枢 CyreneAPI
+Copyright (C) 2026 Cyrene
+
+本程序是自由软件：你可以根据自由软件基金会发布的 GNU 通用公共许可证
+（GNU General Public License）第 3 版或（由你选择）任何更新版本的条件
+重新发布和/或修改它。
+
+本程序基于「希望它有用」的目的发布，但不提供任何担保，甚至不提供
+可商用性或适用于特定用途的默示担保。详见 GNU 通用公共许可证。
+
+你应当已随本程序收到 GNU 通用公共许可证的副本；如果没有，请见
+<https://www.gnu.org/licenses/gpl-3.0.html>。
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+more details.
+
+You should have received a copy of the GNU General Public License along with
+this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
+
+SPDX-License-Identifier: GPL-3.0-only

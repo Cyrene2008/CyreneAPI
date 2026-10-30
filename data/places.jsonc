@@ -1,0 +1,1711 @@
+// 由 scripts/gen_places.py 真实抓取小米公开 city/search 自动生成。
+// 长生桥镇/长河湾无同名上游站：location_key/经纬度均复用南岸区气象站，非街道中心坐标。
+// 查询响应与选站依据见 tests/fixtures/xiaomi_places_search.json。
+[
+  {
+    "standard_name": "北京市",
+    "aliases": [
+      "北京市",
+      "北京",
+      "中国北京",
+      "中国北京市"
+    ],
+    "pinyin": [
+      "beijing",
+      "beijingshi"
+    ],
+    "initials": [
+      "bj",
+      "bjs"
+    ],
+    "level": "province",
+    "parent": "中国",
+    "location_key": "weathercn:101010100",
+    "latitude": 39.904,
+    "longitude": 116.408
+  },
+  {
+    "standard_name": "上海市",
+    "aliases": [
+      "上海市",
+      "上海",
+      "中国上海",
+      "中国上海市"
+    ],
+    "pinyin": [
+      "shanghai",
+      "shanghaishi"
+    ],
+    "initials": [
+      "sh",
+      "shs"
+    ],
+    "level": "province",
+    "parent": "中国",
+    "location_key": "weathercn:101020100",
+    "latitude": 31.23,
+    "longitude": 121.474
+  },
+  {
+    "standard_name": "天津市",
+    "aliases": [
+      "天津市",
+      "天津",
+      "中国天津",
+      "中国天津市"
+    ],
+    "pinyin": [
+      "tianjin",
+      "tianjinshi"
+    ],
+    "initials": [
+      "tj",
+      "tjs"
+    ],
+    "level": "province",
+    "parent": "中国",
+    "location_key": "weathercn:101030100",
+    "latitude": 39.117,
+    "longitude": 117.246
+  },
+  {
+    "standard_name": "重庆市",
+    "aliases": [
+      "重庆市",
+      "重庆",
+      "中国重庆",
+      "中国重庆市",
+      "渝",
+      "山城"
+    ],
+    "pinyin": [
+      "chongqing",
+      "chongqingshi"
+    ],
+    "initials": [
+      "cq",
+      "cqs"
+    ],
+    "level": "province",
+    "parent": "中国",
+    "location_key": "weathercn:101040100",
+    "latitude": 29.533,
+    "longitude": 106.505
+  },
+  {
+    "standard_name": "河北省 石家庄市",
+    "aliases": [
+      "石家庄市",
+      "石家庄",
+      "河北石家庄",
+      "河北省石家庄市"
+    ],
+    "pinyin": [
+      "shijiazhuang",
+      "shijiazhuangshi",
+      "hebeishijiazhuang"
+    ],
+    "initials": [
+      "sjz",
+      "sjzs",
+      "hbsjz"
+    ],
+    "level": "city",
+    "parent": "河北省",
+    "location_key": "weathercn:101090101",
+    "latitude": 38.042,
+    "longitude": 114.498
+  },
+  {
+    "standard_name": "山西省 太原市",
+    "aliases": [
+      "太原市",
+      "太原",
+      "山西太原",
+      "山西省太原市"
+    ],
+    "pinyin": [
+      "taiyuan",
+      "taiyuanshi",
+      "shanxitaiyuan"
+    ],
+    "initials": [
+      "ty",
+      "tys",
+      "sxty"
+    ],
+    "level": "city",
+    "parent": "山西省",
+    "location_key": "weathercn:101100101",
+    "latitude": 37.893,
+    "longitude": 112.551
+  },
+  {
+    "standard_name": "辽宁省 沈阳市",
+    "aliases": [
+      "沈阳市",
+      "沈阳",
+      "辽宁沈阳",
+      "辽宁省沈阳市"
+    ],
+    "pinyin": [
+      "shenyang",
+      "shenyangshi",
+      "liaoningshenyang"
+    ],
+    "initials": [
+      "sy",
+      "sys",
+      "lnsy"
+    ],
+    "level": "city",
+    "parent": "辽宁省",
+    "location_key": "weathercn:101070101",
+    "latitude": 41.799,
+    "longitude": 123.418
+  },
+  {
+    "standard_name": "吉林省 长春市",
+    "aliases": [
+      "长春市",
+      "长春",
+      "吉林长春",
+      "吉林省长春市"
+    ],
+    "pinyin": [
+      "changchun",
+      "changchunshi",
+      "jilinchangchun"
+    ],
+    "initials": [
+      "cc",
+      "ccs",
+      "jlcc"
+    ],
+    "level": "city",
+    "parent": "吉林省",
+    "location_key": "weathercn:101060101",
+    "latitude": 43.871,
+    "longitude": 125.324
+  },
+  {
+    "standard_name": "黑龙江省 哈尔滨市",
+    "aliases": [
+      "哈尔滨市",
+      "哈尔滨",
+      "黑龙江哈尔滨",
+      "黑龙江省哈尔滨市"
+    ],
+    "pinyin": [
+      "haerbin",
+      "haerbinshi",
+      "heilongjianghaerbin"
+    ],
+    "initials": [
+      "heb",
+      "hebs",
+      "hljheb"
+    ],
+    "level": "city",
+    "parent": "黑龙江省",
+    "location_key": "weathercn:101050101",
+    "latitude": 45.758,
+    "longitude": 126.645
+  },
+  {
+    "standard_name": "江苏省 南京市",
+    "aliases": [
+      "南京市",
+      "南京",
+      "江苏南京",
+      "江苏省南京市"
+    ],
+    "pinyin": [
+      "nanjing",
+      "nanjingshi",
+      "jiangsunanjing"
+    ],
+    "initials": [
+      "nj",
+      "njs",
+      "jsnj"
+    ],
+    "level": "city",
+    "parent": "江苏省",
+    "location_key": "weathercn:101190101",
+    "latitude": 32.048,
+    "longitude": 118.769
+  },
+  {
+    "standard_name": "浙江省 杭州市",
+    "aliases": [
+      "杭州市",
+      "杭州",
+      "浙江杭州",
+      "浙江省杭州市"
+    ],
+    "pinyin": [
+      "hangzhou",
+      "hangzhoushi",
+      "zhejianghangzhou"
+    ],
+    "initials": [
+      "hz",
+      "hzs",
+      "zjhz"
+    ],
+    "level": "city",
+    "parent": "浙江省",
+    "location_key": "weathercn:101210101",
+    "latitude": 30.319,
+    "longitude": 120.165
+  },
+  {
+    "standard_name": "安徽省 合肥市",
+    "aliases": [
+      "合肥市",
+      "合肥",
+      "安徽合肥",
+      "安徽省合肥市"
+    ],
+    "pinyin": [
+      "hefei",
+      "hefeishi",
+      "anhuihefei"
+    ],
+    "initials": [
+      "hf",
+      "hfs",
+      "ahhf"
+    ],
+    "level": "city",
+    "parent": "安徽省",
+    "location_key": "weathercn:101220101",
+    "latitude": 31.861,
+    "longitude": 117.275
+  },
+  {
+    "standard_name": "福建省 福州市",
+    "aliases": [
+      "福州市",
+      "福州",
+      "福建福州",
+      "福建省福州市"
+    ],
+    "pinyin": [
+      "fuzhou",
+      "fuzhoushi",
+      "fujianfuzhou"
+    ],
+    "initials": [
+      "fz",
+      "fzs",
+      "fjfz"
+    ],
+    "level": "city",
+    "parent": "福建省",
+    "location_key": "weathercn:101230101",
+    "latitude": 26.071,
+    "longitude": 119.303
+  },
+  {
+    "standard_name": "江西省 南昌市",
+    "aliases": [
+      "南昌市",
+      "南昌",
+      "江西南昌",
+      "江西省南昌市"
+    ],
+    "pinyin": [
+      "nanchang",
+      "nanchangshi",
+      "jiangxinanchang"
+    ],
+    "initials": [
+      "nc",
+      "ncs",
+      "jxnc"
+    ],
+    "level": "city",
+    "parent": "江西省",
+    "location_key": "weathercn:101240101",
+    "latitude": 28.671,
+    "longitude": 115.889
+  },
+  {
+    "standard_name": "山东省 济南市",
+    "aliases": [
+      "济南市",
+      "济南",
+      "山东济南",
+      "山东省济南市"
+    ],
+    "pinyin": [
+      "jinan",
+      "jinanshi",
+      "shandongjinan"
+    ],
+    "initials": [
+      "jn",
+      "jns",
+      "sdjn"
+    ],
+    "level": "city",
+    "parent": "山东省",
+    "location_key": "weathercn:101120101",
+    "latitude": 36.663,
+    "longitude": 117.009
+  },
+  {
+    "standard_name": "河南省 郑州市",
+    "aliases": [
+      "郑州市",
+      "郑州",
+      "河南郑州",
+      "河南省郑州市"
+    ],
+    "pinyin": [
+      "zhengzhou",
+      "zhengzhoushi",
+      "henanzhengzhou"
+    ],
+    "initials": [
+      "zz",
+      "zzs",
+      "hnzz"
+    ],
+    "level": "city",
+    "parent": "河南省",
+    "location_key": "weathercn:101180101",
+    "latitude": 34.758,
+    "longitude": 113.641
+  },
+  {
+    "standard_name": "湖北省 武汉市",
+    "aliases": [
+      "武汉市",
+      "武汉",
+      "湖北武汉",
+      "湖北省武汉市"
+    ],
+    "pinyin": [
+      "wuhan",
+      "wuhanshi",
+      "hubeiwuhan"
+    ],
+    "initials": [
+      "wh",
+      "whs",
+      "hbwh"
+    ],
+    "level": "city",
+    "parent": "湖北省",
+    "location_key": "weathercn:101200101",
+    "latitude": 30.573,
+    "longitude": 114.279
+  },
+  {
+    "standard_name": "湖南省 长沙市",
+    "aliases": [
+      "长沙市",
+      "长沙",
+      "湖南长沙",
+      "湖南省长沙市"
+    ],
+    "pinyin": [
+      "changsha",
+      "changshashi",
+      "hunanchangsha"
+    ],
+    "initials": [
+      "cs",
+      "css",
+      "hncs"
+    ],
+    "level": "city",
+    "parent": "湖南省",
+    "location_key": "weathercn:101250101",
+    "latitude": 28.197,
+    "longitude": 112.967
+  },
+  {
+    "standard_name": "广东省 广州市",
+    "aliases": [
+      "广州市",
+      "广州",
+      "广东广州",
+      "广东省广州市"
+    ],
+    "pinyin": [
+      "guangzhou",
+      "guangzhoushi",
+      "guangdongguangzhou"
+    ],
+    "initials": [
+      "gz",
+      "gzs",
+      "gdgz"
+    ],
+    "level": "city",
+    "parent": "广东省",
+    "location_key": "weathercn:101280101",
+    "latitude": 23.108,
+    "longitude": 113.265
+  },
+  {
+    "standard_name": "海南省 海口市",
+    "aliases": [
+      "海口市",
+      "海口",
+      "海南海口",
+      "海南省海口市"
+    ],
+    "pinyin": [
+      "haikou",
+      "haikoushi",
+      "hainanhaikou"
+    ],
+    "initials": [
+      "hk",
+      "hks",
+      "hnhk"
+    ],
+    "level": "city",
+    "parent": "海南省",
+    "location_key": "weathercn:101310101",
+    "latitude": 20.039,
+    "longitude": 110.343
+  },
+  {
+    "standard_name": "四川省 成都市",
+    "aliases": [
+      "成都市",
+      "成都",
+      "四川成都",
+      "四川省成都市"
+    ],
+    "pinyin": [
+      "chengdu",
+      "chengdushi",
+      "sichuanchengdu"
+    ],
+    "initials": [
+      "cd",
+      "cds",
+      "sccd"
+    ],
+    "level": "city",
+    "parent": "四川省",
+    "location_key": "weathercn:101270101",
+    "latitude": 30.67,
+    "longitude": 104.071
+  },
+  {
+    "standard_name": "贵州省 贵阳市",
+    "aliases": [
+      "贵阳市",
+      "贵阳",
+      "贵州贵阳",
+      "贵州省贵阳市"
+    ],
+    "pinyin": [
+      "guiyang",
+      "guiyangshi",
+      "guizhouguiyang"
+    ],
+    "initials": [
+      "gy",
+      "gys",
+      "gzgy"
+    ],
+    "level": "city",
+    "parent": "贵州省",
+    "location_key": "weathercn:101260101",
+    "latitude": 26.572,
+    "longitude": 106.7
+  },
+  {
+    "standard_name": "云南省 昆明市",
+    "aliases": [
+      "昆明市",
+      "昆明",
+      "云南昆明",
+      "云南省昆明市"
+    ],
+    "pinyin": [
+      "kunming",
+      "kunmingshi",
+      "yunnankunming"
+    ],
+    "initials": [
+      "km",
+      "kms",
+      "ynkm"
+    ],
+    "level": "city",
+    "parent": "云南省",
+    "location_key": "weathercn:101290101",
+    "latitude": 25.051,
+    "longitude": 102.702
+  },
+  {
+    "standard_name": "陕西省 西安市",
+    "aliases": [
+      "西安市",
+      "西安",
+      "陕西西安",
+      "陕西省西安市"
+    ],
+    "pinyin": [
+      "xian",
+      "xianshi",
+      "shaanxixian"
+    ],
+    "initials": [
+      "xa",
+      "xas",
+      "sxxa"
+    ],
+    "level": "city",
+    "parent": "陕西省",
+    "location_key": "weathercn:101110101",
+    "latitude": 34.263,
+    "longitude": 108.948
+  },
+  {
+    "standard_name": "甘肃省 兰州市",
+    "aliases": [
+      "兰州市",
+      "兰州",
+      "甘肃兰州",
+      "甘肃省兰州市"
+    ],
+    "pinyin": [
+      "lanzhou",
+      "lanzhoushi",
+      "gansulanzhou"
+    ],
+    "initials": [
+      "lz",
+      "lzs",
+      "gslz"
+    ],
+    "level": "city",
+    "parent": "甘肃省",
+    "location_key": "weathercn:101160101",
+    "latitude": 36.068,
+    "longitude": 103.751
+  },
+  {
+    "standard_name": "青海省 西宁市",
+    "aliases": [
+      "西宁市",
+      "西宁",
+      "青海西宁",
+      "青海省西宁市"
+    ],
+    "pinyin": [
+      "xining",
+      "xiningshi",
+      "qinghaixining"
+    ],
+    "initials": [
+      "xn",
+      "xns",
+      "qhxn"
+    ],
+    "level": "city",
+    "parent": "青海省",
+    "location_key": "weathercn:101150101",
+    "latitude": 36.621,
+    "longitude": 101.778
+  },
+  {
+    "standard_name": "内蒙古自治区 呼和浩特市",
+    "aliases": [
+      "呼和浩特市",
+      "呼和浩特",
+      "内蒙古呼和浩特",
+      "内蒙古自治区呼和浩特市"
+    ],
+    "pinyin": [
+      "huhehaote",
+      "huhehaoteshi",
+      "neimengguhuhehaote"
+    ],
+    "initials": [
+      "hhht",
+      "hhhts",
+      "nmghhht"
+    ],
+    "level": "city",
+    "parent": "内蒙古自治区",
+    "location_key": "weathercn:101080101",
+    "latitude": 40.819,
+    "longitude": 111.686
+  },
+  {
+    "standard_name": "广西壮族自治区 南宁市",
+    "aliases": [
+      "南宁市",
+      "南宁",
+      "广西南宁",
+      "广西壮族自治区南宁市"
+    ],
+    "pinyin": [
+      "nanning",
+      "nanningshi",
+      "guangxinanning"
+    ],
+    "initials": [
+      "nn",
+      "nns",
+      "gxnn"
+    ],
+    "level": "city",
+    "parent": "广西壮族自治区",
+    "location_key": "weathercn:101300101",
+    "latitude": 22.838,
+    "longitude": 108.295
+  },
+  {
+    "standard_name": "西藏自治区 拉萨市",
+    "aliases": [
+      "拉萨市",
+      "拉萨",
+      "西藏拉萨",
+      "西藏自治区拉萨市"
+    ],
+    "pinyin": [
+      "lasa",
+      "lasashi",
+      "xizanglasa"
+    ],
+    "initials": [
+      "ls",
+      "lss",
+      "xzls"
+    ],
+    "level": "city",
+    "parent": "西藏自治区",
+    "location_key": "weathercn:101140101",
+    "latitude": 29.656,
+    "longitude": 91.126
+  },
+  {
+    "standard_name": "宁夏回族自治区 银川市",
+    "aliases": [
+      "银川市",
+      "银川",
+      "宁夏银川",
+      "宁夏回族自治区银川市"
+    ],
+    "pinyin": [
+      "yinchuan",
+      "yinchuanshi",
+      "ningxiayinchuan"
+    ],
+    "initials": [
+      "yc",
+      "ycs",
+      "nxyc"
+    ],
+    "level": "city",
+    "parent": "宁夏回族自治区",
+    "location_key": "weathercn:101170101",
+    "latitude": 38.468,
+    "longitude": 106.263
+  },
+  {
+    "standard_name": "新疆维吾尔自治区 乌鲁木齐市",
+    "aliases": [
+      "乌鲁木齐市",
+      "乌鲁木齐",
+      "新疆乌鲁木齐",
+      "新疆维吾尔自治区乌鲁木齐市"
+    ],
+    "pinyin": [
+      "wulumuqi",
+      "wulumuqishi",
+      "xinjiangwulumuqi"
+    ],
+    "initials": [
+      "wlmq",
+      "wlmqs",
+      "xjwlmq"
+    ],
+    "level": "city",
+    "parent": "新疆维吾尔自治区",
+    "location_key": "weathercn:101130101",
+    "latitude": 43.781,
+    "longitude": 87.585
+  },
+  {
+    "standard_name": "重庆市 万州区",
+    "aliases": [
+      "万州区",
+      "万州",
+      "重庆万州",
+      "重庆市万州区"
+    ],
+    "pinyin": [
+      "wanzhou",
+      "wanzhouqu",
+      "chongqingwanzhou"
+    ],
+    "initials": [
+      "wz",
+      "wzq",
+      "cqwz"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101041300",
+    "latitude": 30.46,
+    "longitude": 108.24
+  },
+  {
+    "standard_name": "重庆市 涪陵区",
+    "aliases": [
+      "涪陵区",
+      "涪陵",
+      "重庆涪陵",
+      "重庆市涪陵区"
+    ],
+    "pinyin": [
+      "fuling",
+      "fulingqu",
+      "chongqingfuling"
+    ],
+    "initials": [
+      "fl",
+      "flq",
+      "cqfl"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101041400",
+    "latitude": 29.686,
+    "longitude": 107.325
+  },
+  {
+    "standard_name": "重庆市 渝中区",
+    "aliases": [
+      "渝中区",
+      "渝中",
+      "重庆渝中",
+      "重庆市渝中区"
+    ],
+    "pinyin": [
+      "yuzhong",
+      "yuzhongqu",
+      "chongqingyuzhong"
+    ],
+    "initials": [
+      "yz",
+      "yzq",
+      "cqyz"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101041200",
+    "latitude": 29.555,
+    "longitude": 106.547
+  },
+  {
+    "standard_name": "重庆市 大渡口区",
+    "aliases": [
+      "大渡口区",
+      "大渡口",
+      "重庆大渡口",
+      "重庆市大渡口区"
+    ],
+    "pinyin": [
+      "dadukou",
+      "dadukouqu",
+      "chongqingdadukou"
+    ],
+    "initials": [
+      "ddk",
+      "ddkq",
+      "cqddk"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101043500",
+    "latitude": 29.424,
+    "longitude": 106.465
+  },
+  {
+    "standard_name": "重庆市 江北区",
+    "aliases": [
+      "江北区",
+      "江北",
+      "重庆江北",
+      "重庆市江北区"
+    ],
+    "pinyin": [
+      "jiangbei",
+      "jiangbeiqu",
+      "chongqingjiangbei"
+    ],
+    "initials": [
+      "jb",
+      "jbq",
+      "cqjb"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101043700",
+    "latitude": 29.575,
+    "longitude": 106.533
+  },
+  {
+    "standard_name": "重庆市 沙坪坝区",
+    "aliases": [
+      "沙坪坝区",
+      "沙坪坝",
+      "重庆沙坪坝",
+      "重庆市沙坪坝区"
+    ],
+    "pinyin": [
+      "shapingba",
+      "shapingbaqu",
+      "chongqingshapingba"
+    ],
+    "initials": [
+      "spb",
+      "spbq",
+      "cqspb"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101043800",
+    "latitude": 29.547,
+    "longitude": 106.464
+  },
+  {
+    "standard_name": "重庆市 九龙坡区",
+    "aliases": [
+      "九龙坡区",
+      "九龙坡",
+      "重庆九龙坡",
+      "重庆市九龙坡区"
+    ],
+    "pinyin": [
+      "jiulongpo",
+      "jiulongpoqu",
+      "chongqingjiulongpo"
+    ],
+    "initials": [
+      "jlp",
+      "jlpq",
+      "cqjlp"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101043900",
+    "latitude": 29.435,
+    "longitude": 106.371
+  },
+  {
+    "standard_name": "重庆市 南岸区",
+    "aliases": [
+      "南岸区",
+      "南岸",
+      "重庆南岸",
+      "重庆市南岸区"
+    ],
+    "pinyin": [
+      "nanan",
+      "nananqu",
+      "chongqingnanan"
+    ],
+    "initials": [
+      "na",
+      "naq",
+      "cqna"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101044000",
+    "latitude": 29.542,
+    "longitude": 106.667
+  },
+  {
+    "standard_name": "重庆市 北碚区",
+    "aliases": [
+      "北碚区",
+      "北碚",
+      "重庆北碚",
+      "重庆市北碚区"
+    ],
+    "pinyin": [
+      "beibei",
+      "beibeiqu",
+      "chongqingbeibei"
+    ],
+    "initials": [
+      "bb",
+      "bbq",
+      "cqbb"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101040800",
+    "latitude": 29.83,
+    "longitude": 106.439
+  },
+  {
+    "standard_name": "重庆市 綦江区",
+    "aliases": [
+      "綦江区",
+      "綦江",
+      "重庆綦江",
+      "重庆市綦江区"
+    ],
+    "pinyin": [
+      "qijiang",
+      "qijiangqu",
+      "chongqingqijiang"
+    ],
+    "initials": [
+      "qj",
+      "qjq",
+      "cqqj"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101043300",
+    "latitude": 28.821,
+    "longitude": 106.649
+  },
+  {
+    "standard_name": "重庆市 大足区",
+    "aliases": [
+      "大足区",
+      "大足",
+      "重庆大足",
+      "重庆市大足区"
+    ],
+    "pinyin": [
+      "dazu",
+      "dazuqu",
+      "chongqingdazu"
+    ],
+    "initials": [
+      "dz",
+      "dzq",
+      "cqdz"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101042600",
+    "latitude": 29.62,
+    "longitude": 105.749
+  },
+  {
+    "standard_name": "重庆市 渝北区",
+    "aliases": [
+      "渝北区",
+      "渝北",
+      "重庆渝北",
+      "重庆市渝北区"
+    ],
+    "pinyin": [
+      "yubei",
+      "yubeiqu",
+      "chongqingyubei"
+    ],
+    "initials": [
+      "yb",
+      "ybq",
+      "cqyb"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101040700",
+    "latitude": 29.724,
+    "longitude": 106.631
+  },
+  {
+    "standard_name": "重庆市 巴南区",
+    "aliases": [
+      "巴南区",
+      "巴南",
+      "重庆巴南",
+      "重庆市巴南区"
+    ],
+    "pinyin": [
+      "banan",
+      "bananqu",
+      "chongqingbanan"
+    ],
+    "initials": [
+      "bn",
+      "bnq",
+      "cqbn"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101040900",
+    "latitude": 29.379,
+    "longitude": 106.524
+  },
+  {
+    "standard_name": "重庆市 黔江区",
+    "aliases": [
+      "黔江区",
+      "黔江",
+      "重庆黔江",
+      "重庆市黔江区"
+    ],
+    "pinyin": [
+      "qianjiang",
+      "qianjiangqu",
+      "chongqingqianjiang"
+    ],
+    "initials": [
+      "qj",
+      "qjq",
+      "cqqj"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101041100",
+    "latitude": 29.538,
+    "longitude": 108.777
+  },
+  {
+    "standard_name": "重庆市 长寿区",
+    "aliases": [
+      "长寿区",
+      "长寿",
+      "重庆长寿",
+      "重庆市长寿区"
+    ],
+    "pinyin": [
+      "changshou",
+      "changshouqu",
+      "chongqingchangshou"
+    ],
+    "initials": [
+      "cs",
+      "csq",
+      "cqcs"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101041000",
+    "latitude": 29.972,
+    "longitude": 107.148
+  },
+  {
+    "standard_name": "重庆市 江津区",
+    "aliases": [
+      "江津区",
+      "江津",
+      "重庆江津",
+      "重庆市江津区"
+    ],
+    "pinyin": [
+      "jiangjin",
+      "jiangjinqu",
+      "chongqingjiangjin"
+    ],
+    "initials": [
+      "jj",
+      "jjq",
+      "cqjj"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101040500",
+    "latitude": 28.998,
+    "longitude": 106.205
+  },
+  {
+    "standard_name": "重庆市 合川区",
+    "aliases": [
+      "合川区",
+      "合川",
+      "重庆合川",
+      "重庆市合川区"
+    ],
+    "pinyin": [
+      "hechuan",
+      "hechuanqu",
+      "chongqinghechuan"
+    ],
+    "initials": [
+      "hc",
+      "hcq",
+      "cqhc"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101040300",
+    "latitude": 30.114,
+    "longitude": 106.318
+  },
+  {
+    "standard_name": "重庆市 永川区",
+    "aliases": [
+      "永川区",
+      "永川",
+      "重庆永川",
+      "重庆市永川区"
+    ],
+    "pinyin": [
+      "yongchuan",
+      "yongchuanqu",
+      "chongqingyongchuan"
+    ],
+    "initials": [
+      "yc",
+      "ycq",
+      "cqyc"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101040200",
+    "latitude": 29.251,
+    "longitude": 105.853
+  },
+  {
+    "standard_name": "重庆市 南川区",
+    "aliases": [
+      "南川区",
+      "南川",
+      "重庆南川",
+      "重庆市南川区"
+    ],
+    "pinyin": [
+      "nanchuan",
+      "nanchuanqu",
+      "chongqingnanchuan"
+    ],
+    "initials": [
+      "nc",
+      "ncq",
+      "cqnc"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101040400",
+    "latitude": 29.137,
+    "longitude": 107.161
+  },
+  {
+    "standard_name": "重庆市 璧山区",
+    "aliases": [
+      "璧山区",
+      "璧山",
+      "重庆璧山",
+      "重庆市璧山区"
+    ],
+    "pinyin": [
+      "bishan",
+      "bishanqu",
+      "chongqingbishan"
+    ],
+    "initials": [
+      "bs",
+      "bsq",
+      "cqbs"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101042900",
+    "latitude": 29.585,
+    "longitude": 106.196
+  },
+  {
+    "standard_name": "重庆市 铜梁区",
+    "aliases": [
+      "铜梁区",
+      "铜梁",
+      "重庆铜梁",
+      "重庆市铜梁区"
+    ],
+    "pinyin": [
+      "tongliang",
+      "tongliangqu",
+      "chongqingtongliang"
+    ],
+    "initials": [
+      "tl",
+      "tlq",
+      "cqtl"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101042800",
+    "latitude": 29.809,
+    "longitude": 106.027
+  },
+  {
+    "standard_name": "重庆市 潼南区",
+    "aliases": [
+      "潼南区",
+      "潼南",
+      "重庆潼南",
+      "重庆市潼南区"
+    ],
+    "pinyin": [
+      "tongnan",
+      "tongnanqu",
+      "chongqingtongnan"
+    ],
+    "initials": [
+      "tn",
+      "tnq",
+      "cqtn"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101042100",
+    "latitude": 30.112,
+    "longitude": 105.772
+  },
+  {
+    "standard_name": "重庆市 荣昌区",
+    "aliases": [
+      "荣昌区",
+      "荣昌",
+      "重庆荣昌",
+      "重庆市荣昌区"
+    ],
+    "pinyin": [
+      "rongchang",
+      "rongchangqu",
+      "chongqingrongchang"
+    ],
+    "initials": [
+      "rc",
+      "rcq",
+      "cqrc"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101042700",
+    "latitude": 29.469,
+    "longitude": 105.51
+  },
+  {
+    "standard_name": "重庆市 开州区",
+    "aliases": [
+      "开州区",
+      "开州",
+      "重庆开州",
+      "重庆市开州区"
+    ],
+    "pinyin": [
+      "kaizhou",
+      "kaizhouqu",
+      "chongqingkaizhou"
+    ],
+    "initials": [
+      "kz",
+      "kzq",
+      "cqkz"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101041500",
+    "latitude": 31.12,
+    "longitude": 108.26
+  },
+  {
+    "standard_name": "重庆市 梁平区",
+    "aliases": [
+      "梁平区",
+      "梁平",
+      "重庆梁平",
+      "重庆市梁平区"
+    ],
+    "pinyin": [
+      "liangping",
+      "liangpingqu",
+      "chongqingliangping"
+    ],
+    "initials": [
+      "lp",
+      "lpq",
+      "cqlp"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101042300",
+    "latitude": 30.659,
+    "longitude": 107.736
+  },
+  {
+    "standard_name": "重庆市 武隆区",
+    "aliases": [
+      "武隆区",
+      "武隆",
+      "重庆武隆",
+      "重庆市武隆区"
+    ],
+    "pinyin": [
+      "wulong",
+      "wulongqu",
+      "chongqingwulong"
+    ],
+    "initials": [
+      "wl",
+      "wlq",
+      "cqwl"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101043100",
+    "latitude": 29.354,
+    "longitude": 107.656
+  },
+  {
+    "standard_name": "重庆市 城口县",
+    "aliases": [
+      "城口县",
+      "城口",
+      "重庆城口",
+      "重庆市城口县"
+    ],
+    "pinyin": [
+      "chengkou",
+      "chengkouxian",
+      "chongqingchengkou"
+    ],
+    "initials": [
+      "ck",
+      "ckx",
+      "cqck"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101041600",
+    "latitude": 31.919,
+    "longitude": 108.77
+  },
+  {
+    "standard_name": "重庆市 丰都县",
+    "aliases": [
+      "丰都县",
+      "丰都",
+      "重庆丰都",
+      "重庆市丰都县"
+    ],
+    "pinyin": [
+      "fengdu",
+      "fengduxian",
+      "chongqingfengdu"
+    ],
+    "initials": [
+      "fd",
+      "fdx",
+      "cqfd"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101043000",
+    "latitude": 29.912,
+    "longitude": 107.834
+  },
+  {
+    "standard_name": "重庆市 垫江县",
+    "aliases": [
+      "垫江县",
+      "垫江",
+      "重庆垫江",
+      "重庆市垫江县"
+    ],
+    "pinyin": [
+      "dianjiang",
+      "dianjiangxian",
+      "chongqingdianjiang"
+    ],
+    "initials": [
+      "dj",
+      "djx",
+      "cqdj"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101042200",
+    "latitude": 30.249,
+    "longitude": 107.444
+  },
+  {
+    "standard_name": "重庆市 忠县",
+    "aliases": [
+      "忠县",
+      "忠",
+      "重庆忠",
+      "重庆市忠县"
+    ],
+    "pinyin": [
+      "zhong",
+      "zhongxian",
+      "chongqingzhong"
+    ],
+    "initials": [
+      "z",
+      "zx",
+      "cqz"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101042400",
+    "latitude": 30.18,
+    "longitude": 108.02
+  },
+  {
+    "standard_name": "重庆市 云阳县",
+    "aliases": [
+      "云阳县",
+      "云阳",
+      "重庆云阳",
+      "重庆市云阳县"
+    ],
+    "pinyin": [
+      "yunyang",
+      "yunyangxian",
+      "chongqingyunyang"
+    ],
+    "initials": [
+      "yy",
+      "yyx",
+      "cqyy"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101041700",
+    "latitude": 31.009,
+    "longitude": 108.827
+  },
+  {
+    "standard_name": "重庆市 奉节县",
+    "aliases": [
+      "奉节县",
+      "奉节",
+      "重庆奉节",
+      "重庆市奉节县"
+    ],
+    "pinyin": [
+      "fengjie",
+      "fengjiexian",
+      "chongqingfengjie"
+    ],
+    "initials": [
+      "fj",
+      "fjx",
+      "cqfj"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101041900",
+    "latitude": 30.936,
+    "longitude": 109.387
+  },
+  {
+    "standard_name": "重庆市 巫山县",
+    "aliases": [
+      "巫山县",
+      "巫山",
+      "重庆巫山",
+      "重庆市巫山县"
+    ],
+    "pinyin": [
+      "wushan",
+      "wushanxian",
+      "chongqingwushan"
+    ],
+    "initials": [
+      "ws",
+      "wsx",
+      "cqws"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101042000",
+    "latitude": 31.123,
+    "longitude": 109.874
+  },
+  {
+    "standard_name": "重庆市 巫溪县",
+    "aliases": [
+      "巫溪县",
+      "巫溪",
+      "重庆巫溪",
+      "重庆市巫溪县"
+    ],
+    "pinyin": [
+      "wuxi",
+      "wuxixian",
+      "chongqingwuxi"
+    ],
+    "initials": [
+      "wx",
+      "wxx",
+      "cqwx"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101041800",
+    "latitude": 31.406,
+    "longitude": 109.622
+  },
+  {
+    "standard_name": "重庆市 石柱土家族自治县",
+    "aliases": [
+      "石柱土家族自治县",
+      "石柱",
+      "重庆石柱",
+      "重庆市石柱土家族自治县",
+      "石柱县"
+    ],
+    "pinyin": [
+      "shizhu",
+      "shizhuxian",
+      "chongqingshizhu"
+    ],
+    "initials": [
+      "sz",
+      "szx",
+      "cqsz"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101042500",
+    "latitude": 30.0,
+    "longitude": 108.07
+  },
+  {
+    "standard_name": "重庆市 秀山土家族苗族自治县",
+    "aliases": [
+      "秀山土家族苗族自治县",
+      "秀山",
+      "重庆秀山",
+      "重庆市秀山土家族苗族自治县",
+      "秀山县"
+    ],
+    "pinyin": [
+      "xiushan",
+      "xiushanxian",
+      "chongqingxiushan"
+    ],
+    "initials": [
+      "xs",
+      "xsx",
+      "cqxs"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101043600",
+    "latitude": 28.45,
+    "longitude": 108.988
+  },
+  {
+    "standard_name": "重庆市 酉阳土家族苗族自治县",
+    "aliases": [
+      "酉阳土家族苗族自治县",
+      "酉阳",
+      "重庆酉阳",
+      "重庆市酉阳土家族苗族自治县",
+      "酉阳县"
+    ],
+    "pinyin": [
+      "youyang",
+      "youyangxian",
+      "chongqingyouyang"
+    ],
+    "initials": [
+      "yy",
+      "yyx",
+      "cqyy"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101043400",
+    "latitude": 28.836,
+    "longitude": 108.768
+  },
+  {
+    "standard_name": "重庆市 彭水苗族土家族自治县",
+    "aliases": [
+      "彭水苗族土家族自治县",
+      "彭水",
+      "重庆彭水",
+      "重庆市彭水苗族土家族自治县",
+      "彭水县"
+    ],
+    "pinyin": [
+      "pengshui",
+      "pengshuixian",
+      "chongqingpengshui"
+    ],
+    "initials": [
+      "ps",
+      "psx",
+      "cqps"
+    ],
+    "level": "district",
+    "parent": "重庆市",
+    "location_key": "weathercn:101043200",
+    "latitude": 29.18,
+    "longitude": 108.1
+  },
+  {
+    "standard_name": "重庆市 南岸区 长生桥镇",
+    "aliases": [
+      "长生桥镇",
+      "长生桥",
+      "重庆市 南岸区长生桥",
+      "重庆市 南岸区长生桥镇",
+      "南岸长生桥",
+      "重庆长生桥",
+      "重庆南岸长生桥",
+      "重庆市南岸区长生桥"
+    ],
+    "pinyin": [
+      "changshengqiao",
+      "changshengqiaozhen",
+      "chongqingnananchangshengqiao"
+    ],
+    "initials": [
+      "csq",
+      "csqz",
+      "cqnacsq"
+    ],
+    "level": "street",
+    "parent": "重庆市 南岸区",
+    "location_key": "weathercn:101044000",
+    "latitude": 29.542,
+    "longitude": 106.667
+  },
+  {
+    "standard_name": "重庆市 南岸区 长河湾",
+    "aliases": [
+      "长河湾",
+      "重庆市 南岸区长河湾",
+      "南岸长河湾",
+      "重庆长河湾",
+      "重庆南岸长河湾",
+      "重庆市南岸区长河湾"
+    ],
+    "pinyin": [
+      "changhewan",
+      "chongqingnananchanghewan"
+    ],
+    "initials": [
+      "chw",
+      "cqnachw"
+    ],
+    "level": "street",
+    "parent": "重庆市 南岸区",
+    "location_key": "weathercn:101044000",
+    "latitude": 29.542,
+    "longitude": 106.667
+  }
+]

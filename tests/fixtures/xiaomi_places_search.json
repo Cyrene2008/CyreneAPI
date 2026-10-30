@@ -1,0 +1,2402 @@
+{
+  "fetched_at": "2026-10-30T11:38:48.923773+00:00",
+  "endpoint": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search",
+  "fetches": [
+    {
+      "query": "万州区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E4%B8%87%E5%B7%9E%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101041300",
+          "latitude": "30.46",
+          "locationKey": "weathercn:101041300",
+          "longitude": "108.24",
+          "name": "万州区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "上海市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E4%B8%8A%E6%B5%B7%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "中国",
+          "key": "weathercn:101020100",
+          "latitude": "31.23",
+          "locationKey": "weathercn:101020100",
+          "longitude": "121.474",
+          "name": "上海市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "丰都县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E4%B8%B0%E9%83%BD%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101043000",
+          "latitude": "29.912",
+          "locationKey": "weathercn:101043000",
+          "longitude": "107.834",
+          "name": "丰都县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "乌鲁木齐市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E4%B9%8C%E9%B2%81%E6%9C%A8%E9%BD%90%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "新疆, 中国",
+          "key": "weathercn:101130101",
+          "latitude": "43.781",
+          "locationKey": "weathercn:101130101",
+          "longitude": "87.585",
+          "name": "乌鲁木齐市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "九龙坡区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E4%B9%9D%E9%BE%99%E5%9D%A1%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101043900",
+          "latitude": "29.435",
+          "locationKey": "weathercn:101043900",
+          "longitude": "106.371",
+          "name": "九龙坡区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "云阳县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E4%BA%91%E9%98%B3%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101041700",
+          "latitude": "31.009",
+          "locationKey": "weathercn:101041700",
+          "longitude": "108.827",
+          "name": "云阳县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "兰州市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%85%B0%E5%B7%9E%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "甘肃, 中国",
+          "key": "weathercn:101160101",
+          "latitude": "36.068",
+          "locationKey": "weathercn:101160101",
+          "longitude": "103.751",
+          "name": "兰州市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "北京市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%8C%97%E4%BA%AC%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "中国",
+          "key": "weathercn:101010100",
+          "latitude": "39.904",
+          "locationKey": "weathercn:101010100",
+          "longitude": "116.408",
+          "name": "北京市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "北碚区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%8C%97%E7%A2%9A%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101040800",
+          "latitude": "29.83",
+          "locationKey": "weathercn:101040800",
+          "longitude": "106.439",
+          "name": "北碚区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "南京市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%8D%97%E4%BA%AC%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "江苏, 中国",
+          "key": "weathercn:101190101",
+          "latitude": "32.048",
+          "locationKey": "weathercn:101190101",
+          "longitude": "118.769",
+          "name": "南京市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "南宁市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%8D%97%E5%AE%81%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "广西, 中国",
+          "key": "weathercn:101300101",
+          "latitude": "22.838",
+          "locationKey": "weathercn:101300101",
+          "longitude": "108.295",
+          "name": "南宁市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "南岸区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%8D%97%E5%B2%B8%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101044000",
+          "latitude": "29.542",
+          "locationKey": "weathercn:101044000",
+          "longitude": "106.667",
+          "name": "南岸区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "南岸长河湾",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%8D%97%E5%B2%B8%E9%95%BF%E6%B2%B3%E6%B9%BE&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101044000",
+          "latitude": "29.542",
+          "locationKey": "weathercn:101044000",
+          "longitude": "106.667",
+          "name": "南岸区",
+          "status": 0,
+          "timeZoneShift": 28800
+        }
+      ]
+    },
+    {
+      "query": "南岸长生桥",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%8D%97%E5%B2%B8%E9%95%BF%E7%94%9F%E6%A1%A5&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101044000",
+          "latitude": "29.542",
+          "locationKey": "weathercn:101044000",
+          "longitude": "106.667",
+          "name": "南岸区",
+          "status": 0,
+          "timeZoneShift": 28800
+        }
+      ]
+    },
+    {
+      "query": "南川区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%8D%97%E5%B7%9D%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101040400",
+          "latitude": "29.137",
+          "locationKey": "weathercn:101040400",
+          "longitude": "107.161",
+          "name": "南川区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "南昌市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%8D%97%E6%98%8C%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "江西, 中国",
+          "key": "weathercn:101240101",
+          "latitude": "28.671",
+          "locationKey": "weathercn:101240101",
+          "longitude": "115.889",
+          "name": "南昌市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "合川区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%90%88%E5%B7%9D%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101040300",
+          "latitude": "30.114",
+          "locationKey": "weathercn:101040300",
+          "longitude": "106.318",
+          "name": "合川区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "合肥市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%90%88%E8%82%A5%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "安徽, 中国",
+          "key": "weathercn:101220101",
+          "latitude": "31.861",
+          "locationKey": "weathercn:101220101",
+          "longitude": "117.275",
+          "name": "合肥市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "呼和浩特市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%91%BC%E5%92%8C%E6%B5%A9%E7%89%B9%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "内蒙古, 中国",
+          "key": "weathercn:101080101",
+          "latitude": "40.819",
+          "locationKey": "weathercn:101080101",
+          "longitude": "111.686",
+          "name": "呼和浩特市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "哈尔滨市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%93%88%E5%B0%94%E6%BB%A8%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "黑龙江, 中国",
+          "key": "weathercn:101050101",
+          "latitude": "45.758",
+          "locationKey": "weathercn:101050101",
+          "longitude": "126.645",
+          "name": "哈尔滨市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "垫江县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%9E%AB%E6%B1%9F%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101042200",
+          "latitude": "30.249",
+          "locationKey": "weathercn:101042200",
+          "longitude": "107.444",
+          "name": "垫江县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "城口县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%9F%8E%E5%8F%A3%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101041600",
+          "latitude": "31.919",
+          "locationKey": "weathercn:101041600",
+          "longitude": "108.77",
+          "name": "城口县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "大渡口区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%A4%A7%E6%B8%A1%E5%8F%A3%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101043500",
+          "latitude": "29.424",
+          "locationKey": "weathercn:101043500",
+          "longitude": "106.465",
+          "name": "大渡口区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "大足区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%A4%A7%E8%B6%B3%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101042600",
+          "latitude": "29.62",
+          "locationKey": "weathercn:101042600",
+          "longitude": "105.749",
+          "name": "大足区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "天津市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%A4%A9%E6%B4%A5%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "中国",
+          "key": "weathercn:101030100",
+          "latitude": "39.117",
+          "locationKey": "weathercn:101030100",
+          "longitude": "117.246",
+          "name": "天津市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "太原市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%A4%AA%E5%8E%9F%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "山西, 中国",
+          "key": "weathercn:101100101",
+          "latitude": "37.893",
+          "locationKey": "weathercn:101100101",
+          "longitude": "112.551",
+          "name": "太原市",
+          "status": 0,
+          "timeZoneShift": 0
+        },
+        {
+          "affiliation": "太原省, 越南",
+          "key": "accu:356182",
+          "latitude": "21.586",
+          "locationKey": "accu:356182",
+          "longitude": "105.823",
+          "name": "太原市",
+          "status": 0,
+          "timeZoneShift": 25200
+        }
+      ]
+    },
+    {
+      "query": "奉节县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%A5%89%E8%8A%82%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101041900",
+          "latitude": "30.936",
+          "locationKey": "weathercn:101041900",
+          "longitude": "109.387",
+          "name": "奉节县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "巫山县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%B7%AB%E5%B1%B1%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101042000",
+          "latitude": "31.123",
+          "locationKey": "weathercn:101042000",
+          "longitude": "109.874",
+          "name": "巫山县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "巫溪县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%B7%AB%E6%BA%AA%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101041800",
+          "latitude": "31.406",
+          "locationKey": "weathercn:101041800",
+          "longitude": "109.622",
+          "name": "巫溪县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "巴南区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%B7%B4%E5%8D%97%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101040900",
+          "latitude": "29.379",
+          "locationKey": "weathercn:101040900",
+          "longitude": "106.524",
+          "name": "巴南区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "广州市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%B9%BF%E5%B7%9E%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "广东, 中国",
+          "key": "weathercn:101280101",
+          "latitude": "23.108",
+          "locationKey": "weathercn:101280101",
+          "longitude": "113.265",
+          "name": "广州市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "开州区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%BC%80%E5%B7%9E%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101041500",
+          "latitude": "31.12",
+          "locationKey": "weathercn:101041500",
+          "longitude": "108.26",
+          "name": "开州区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "彭水",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%BD%AD%E6%B0%B4&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101043200",
+          "latitude": "29.18",
+          "locationKey": "weathercn:101043200",
+          "longitude": "108.1",
+          "name": "彭水县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "彭水苗族土家族自治县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%BD%AD%E6%B0%B4%E8%8B%97%E6%97%8F%E5%9C%9F%E5%AE%B6%E6%97%8F%E8%87%AA%E6%B2%BB%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "忠县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E5%BF%A0%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101042400",
+          "latitude": "30.18",
+          "locationKey": "weathercn:101042400",
+          "longitude": "108.02",
+          "name": "忠县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "成都市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%88%90%E9%83%BD%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "四川, 中国",
+          "key": "weathercn:101270101",
+          "latitude": "30.67",
+          "locationKey": "weathercn:101270101",
+          "longitude": "104.071",
+          "name": "成都市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "拉萨市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%8B%89%E8%90%A8%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "西藏, 中国",
+          "key": "weathercn:101140101",
+          "latitude": "29.656",
+          "locationKey": "weathercn:101140101",
+          "longitude": "91.126",
+          "name": "拉萨市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "昆明市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%98%86%E6%98%8E%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "云南, 中国",
+          "key": "weathercn:101290101",
+          "latitude": "25.051",
+          "locationKey": "weathercn:101290101",
+          "longitude": "102.702",
+          "name": "昆明市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "杭州市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%9D%AD%E5%B7%9E%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "浙江, 中国",
+          "key": "weathercn:101210101",
+          "latitude": "30.319",
+          "locationKey": "weathercn:101210101",
+          "longitude": "120.165",
+          "name": "杭州市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "梁平区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%A2%81%E5%B9%B3%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101042300",
+          "latitude": "30.659",
+          "locationKey": "weathercn:101042300",
+          "longitude": "107.736",
+          "name": "梁平区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "武汉市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%AD%A6%E6%B1%89%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "湖北, 中国",
+          "key": "weathercn:101200101",
+          "latitude": "30.573",
+          "locationKey": "weathercn:101200101",
+          "longitude": "114.279",
+          "name": "武汉市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "武隆区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%AD%A6%E9%9A%86%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101043100",
+          "latitude": "29.354",
+          "locationKey": "weathercn:101043100",
+          "longitude": "107.656",
+          "name": "武隆区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "永川区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%B0%B8%E5%B7%9D%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101040200",
+          "latitude": "29.251",
+          "locationKey": "weathercn:101040200",
+          "longitude": "105.853",
+          "name": "永川区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "江北区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%B1%9F%E5%8C%97%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101043700",
+          "latitude": "29.575",
+          "locationKey": "weathercn:101043700",
+          "longitude": "106.533",
+          "name": "江北区",
+          "status": 0,
+          "timeZoneShift": 0
+        },
+        {
+          "affiliation": "宁波市, 浙江, 中国",
+          "key": "weathercn:101210409",
+          "latitude": "29.912",
+          "locationKey": "weathercn:101210409",
+          "longitude": "121.557",
+          "name": "江北区",
+          "status": 0,
+          "timeZoneShift": 0
+        },
+        {
+          "affiliation": "首尔, 韩国",
+          "key": "accu:2330434",
+          "latitude": "37.628",
+          "locationKey": "accu:2330434",
+          "longitude": "127.021",
+          "name": "江北区",
+          "status": 0,
+          "timeZoneShift": 32400
+        }
+      ]
+    },
+    {
+      "query": "江津区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%B1%9F%E6%B4%A5%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101040500",
+          "latitude": "28.998",
+          "locationKey": "weathercn:101040500",
+          "longitude": "106.205",
+          "name": "江津区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "沈阳市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%B2%88%E9%98%B3%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "辽宁, 中国",
+          "key": "weathercn:101070101",
+          "latitude": "41.799",
+          "locationKey": "weathercn:101070101",
+          "longitude": "123.418",
+          "name": "沈阳市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "沙坪坝区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%B2%99%E5%9D%AA%E5%9D%9D%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101043800",
+          "latitude": "29.547",
+          "locationKey": "weathercn:101043800",
+          "longitude": "106.464",
+          "name": "沙坪坝区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "济南市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%B5%8E%E5%8D%97%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "山东, 中国",
+          "key": "weathercn:101120101",
+          "latitude": "36.663",
+          "locationKey": "weathercn:101120101",
+          "longitude": "117.009",
+          "name": "济南市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "海口市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%B5%B7%E5%8F%A3%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "海南, 中国",
+          "key": "weathercn:101310101",
+          "latitude": "20.039",
+          "locationKey": "weathercn:101310101",
+          "longitude": "110.343",
+          "name": "海口市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "涪陵区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%B6%AA%E9%99%B5%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101041400",
+          "latitude": "29.686",
+          "locationKey": "weathercn:101041400",
+          "longitude": "107.325",
+          "name": "涪陵区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "渝中区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%B8%9D%E4%B8%AD%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101041200",
+          "latitude": "29.555",
+          "locationKey": "weathercn:101041200",
+          "longitude": "106.547",
+          "name": "渝中区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "渝北区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%B8%9D%E5%8C%97%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101040700",
+          "latitude": "29.724",
+          "locationKey": "weathercn:101040700",
+          "longitude": "106.631",
+          "name": "渝北区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "潼南区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E6%BD%BC%E5%8D%97%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101042100",
+          "latitude": "30.112",
+          "locationKey": "weathercn:101042100",
+          "longitude": "105.772",
+          "name": "潼南区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "璧山区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E7%92%A7%E5%B1%B1%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101042900",
+          "latitude": "29.585",
+          "locationKey": "weathercn:101042900",
+          "longitude": "106.196",
+          "name": "璧山区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "石家庄市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E7%9F%B3%E5%AE%B6%E5%BA%84%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "河北, 中国",
+          "key": "weathercn:101090101",
+          "latitude": "38.042",
+          "locationKey": "weathercn:101090101",
+          "longitude": "114.498",
+          "name": "石家庄市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "石柱",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E7%9F%B3%E6%9F%B1&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101042500",
+          "latitude": "30.0",
+          "locationKey": "weathercn:101042500",
+          "longitude": "108.07",
+          "name": "石柱县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "石柱土家族自治县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E7%9F%B3%E6%9F%B1%E5%9C%9F%E5%AE%B6%E6%97%8F%E8%87%AA%E6%B2%BB%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "福州市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E7%A6%8F%E5%B7%9E%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "福建, 中国",
+          "key": "weathercn:101230101",
+          "latitude": "26.071",
+          "locationKey": "weathercn:101230101",
+          "longitude": "119.303",
+          "name": "福州市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "秀山",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E7%A7%80%E5%B1%B1&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101043600",
+          "latitude": "28.45",
+          "locationKey": "weathercn:101043600",
+          "longitude": "108.988",
+          "name": "秀山县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "秀山土家族苗族自治县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E7%A7%80%E5%B1%B1%E5%9C%9F%E5%AE%B6%E6%97%8F%E8%8B%97%E6%97%8F%E8%87%AA%E6%B2%BB%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "綦江区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E7%B6%A6%E6%B1%9F%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101043300",
+          "latitude": "28.821",
+          "locationKey": "weathercn:101043300",
+          "longitude": "106.649",
+          "name": "綦江区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "荣昌区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E8%8D%A3%E6%98%8C%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101042700",
+          "latitude": "29.469",
+          "locationKey": "weathercn:101042700",
+          "longitude": "105.51",
+          "name": "荣昌区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "西宁市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E8%A5%BF%E5%AE%81%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "青海, 中国",
+          "key": "weathercn:101150101",
+          "latitude": "36.621",
+          "locationKey": "weathercn:101150101",
+          "longitude": "101.778",
+          "name": "西宁市",
+          "status": 0,
+          "timeZoneShift": 0
+        },
+        {
+          "affiliation": "西宁省, 越南",
+          "key": "accu:356171",
+          "latitude": "11.314",
+          "locationKey": "accu:356171",
+          "longitude": "106.097",
+          "name": "西宁市",
+          "status": 0,
+          "timeZoneShift": 25200
+        }
+      ]
+    },
+    {
+      "query": "西安市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E8%A5%BF%E5%AE%89%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "陕西, 中国",
+          "key": "weathercn:101110101",
+          "latitude": "34.263",
+          "locationKey": "weathercn:101110101",
+          "longitude": "108.948",
+          "name": "西安市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "贵阳市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E8%B4%B5%E9%98%B3%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "贵州, 中国",
+          "key": "weathercn:101260101",
+          "latitude": "26.572",
+          "locationKey": "weathercn:101260101",
+          "longitude": "106.7",
+          "name": "贵阳市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "郑州市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%83%91%E5%B7%9E%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "河南, 中国",
+          "key": "weathercn:101180101",
+          "latitude": "34.758",
+          "locationKey": "weathercn:101180101",
+          "longitude": "113.641",
+          "name": "郑州市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "酉阳",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%85%89%E9%98%B3&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101043400",
+          "latitude": "28.836",
+          "locationKey": "weathercn:101043400",
+          "longitude": "108.768",
+          "name": "酉阳县",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "酉阳土家族苗族自治县",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%85%89%E9%98%B3%E5%9C%9F%E5%AE%B6%E6%97%8F%E8%8B%97%E6%97%8F%E8%87%AA%E6%B2%BB%E5%8E%BF&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "重庆南岸长河湾",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E5%8D%97%E5%B2%B8%E9%95%BF%E6%B2%B3%E6%B9%BE&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "重庆南岸长生桥",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E5%8D%97%E5%B2%B8%E9%95%BF%E7%94%9F%E6%A1%A5&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "重庆市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "中国",
+          "key": "weathercn:101040100",
+          "latitude": "29.533",
+          "locationKey": "weathercn:101040100",
+          "longitude": "106.505",
+          "name": "重庆市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "重庆市 南岸区 长河湾",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E5%B8%82+%E5%8D%97%E5%B2%B8%E5%8C%BA+%E9%95%BF%E6%B2%B3%E6%B9%BE&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "重庆市 南岸区 长生桥镇",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E5%B8%82+%E5%8D%97%E5%B2%B8%E5%8C%BA+%E9%95%BF%E7%94%9F%E6%A1%A5%E9%95%87&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "重庆市 南岸区长河湾",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E5%B8%82+%E5%8D%97%E5%B2%B8%E5%8C%BA%E9%95%BF%E6%B2%B3%E6%B9%BE&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "重庆市 南岸区长生桥",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E5%B8%82+%E5%8D%97%E5%B2%B8%E5%8C%BA%E9%95%BF%E7%94%9F%E6%A1%A5&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "重庆市 南岸区长生桥镇",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E5%B8%82+%E5%8D%97%E5%B2%B8%E5%8C%BA%E9%95%BF%E7%94%9F%E6%A1%A5%E9%95%87&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "重庆市南岸区长河湾",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E5%B8%82%E5%8D%97%E5%B2%B8%E5%8C%BA%E9%95%BF%E6%B2%B3%E6%B9%BE&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "重庆市南岸区长生桥",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E5%B8%82%E5%8D%97%E5%B2%B8%E5%8C%BA%E9%95%BF%E7%94%9F%E6%A1%A5&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "重庆长河湾",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E9%95%BF%E6%B2%B3%E6%B9%BE&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "中国",
+          "key": "weathercn:101040100",
+          "latitude": "29.533",
+          "locationKey": "weathercn:101040100",
+          "longitude": "106.505",
+          "name": "重庆市",
+          "status": 0,
+          "timeZoneShift": 28800
+        }
+      ]
+    },
+    {
+      "query": "重庆长生桥",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%87%8D%E5%BA%86%E9%95%BF%E7%94%9F%E6%A1%A5&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "中国",
+          "key": "weathercn:101040100",
+          "latitude": "29.533",
+          "locationKey": "weathercn:101040100",
+          "longitude": "106.505",
+          "name": "重庆市",
+          "status": 0,
+          "timeZoneShift": 28800
+        }
+      ]
+    },
+    {
+      "query": "铜梁区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%93%9C%E6%A2%81%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101042800",
+          "latitude": "29.809",
+          "locationKey": "weathercn:101042800",
+          "longitude": "106.027",
+          "name": "铜梁区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "银川市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%93%B6%E5%B7%9D%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "宁夏, 中国",
+          "key": "weathercn:101170101",
+          "latitude": "38.468",
+          "locationKey": "weathercn:101170101",
+          "longitude": "106.263",
+          "name": "银川市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "长寿区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%95%BF%E5%AF%BF%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101041000",
+          "latitude": "29.972",
+          "locationKey": "weathercn:101041000",
+          "longitude": "107.148",
+          "name": "长寿区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "长春市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%95%BF%E6%98%A5%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "吉林, 中国",
+          "key": "weathercn:101060101",
+          "latitude": "43.871",
+          "locationKey": "weathercn:101060101",
+          "longitude": "125.324",
+          "name": "长春市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "长沙市",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%95%BF%E6%B2%99%E5%B8%82&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "湖南, 中国",
+          "key": "weathercn:101250101",
+          "latitude": "28.197",
+          "locationKey": "weathercn:101250101",
+          "longitude": "112.967",
+          "name": "长沙市",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    },
+    {
+      "query": "长河湾",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%95%BF%E6%B2%B3%E6%B9%BE&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": []
+    },
+    {
+      "query": "长生桥",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%95%BF%E7%94%9F%E6%A1%A5&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "高雄市, 中国台湾",
+          "key": "accu:2517019",
+          "latitude": "22.624",
+          "locationKey": "accu:2517019",
+          "longitude": "120.299",
+          "name": "长生里",
+          "status": 0,
+          "timeZoneShift": 28800
+        },
+        {
+          "affiliation": "新北市, 中国台湾",
+          "key": "accu:2518132",
+          "latitude": "25.067",
+          "locationKey": "accu:2518132",
+          "longitude": "121.501",
+          "name": "长生里",
+          "status": 0,
+          "timeZoneShift": 28800
+        }
+      ]
+    },
+    {
+      "query": "长生桥镇",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%95%BF%E7%94%9F%E6%A1%A5%E9%95%87&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "高雄市, 中国台湾",
+          "key": "accu:2517019",
+          "latitude": "22.624",
+          "locationKey": "accu:2517019",
+          "longitude": "120.299",
+          "name": "长生里",
+          "status": 0,
+          "timeZoneShift": 28800
+        },
+        {
+          "affiliation": "新北市, 中国台湾",
+          "key": "accu:2518132",
+          "latitude": "25.067",
+          "locationKey": "accu:2518132",
+          "longitude": "121.501",
+          "name": "长生里",
+          "status": 0,
+          "timeZoneShift": 28800
+        }
+      ]
+    },
+    {
+      "query": "黔江区",
+      "url": "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=%E9%BB%94%E6%B1%9F%E5%8C%BA&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07&locale=zh_cn",
+      "http_status": 200,
+      "response": [
+        {
+          "affiliation": "重庆市, 中国",
+          "key": "weathercn:101041100",
+          "latitude": "29.538",
+          "locationKey": "weathercn:101041100",
+          "longitude": "108.777",
+          "name": "黔江区",
+          "status": 0,
+          "timeZoneShift": 0
+        }
+      ]
+    }
+  ],
+  "selections": [
+    {
+      "standard_name": "北京市",
+      "query": "北京市",
+      "record": {
+        "affiliation": "中国",
+        "key": "weathercn:101010100",
+        "latitude": "39.904",
+        "locationKey": "weathercn:101010100",
+        "longitude": "116.408",
+        "name": "北京市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "上海市",
+      "query": "上海市",
+      "record": {
+        "affiliation": "中国",
+        "key": "weathercn:101020100",
+        "latitude": "31.23",
+        "locationKey": "weathercn:101020100",
+        "longitude": "121.474",
+        "name": "上海市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "天津市",
+      "query": "天津市",
+      "record": {
+        "affiliation": "中国",
+        "key": "weathercn:101030100",
+        "latitude": "39.117",
+        "locationKey": "weathercn:101030100",
+        "longitude": "117.246",
+        "name": "天津市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市",
+      "query": "重庆市",
+      "record": {
+        "affiliation": "中国",
+        "key": "weathercn:101040100",
+        "latitude": "29.533",
+        "locationKey": "weathercn:101040100",
+        "longitude": "106.505",
+        "name": "重庆市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "河北省 石家庄市",
+      "query": "石家庄市",
+      "record": {
+        "affiliation": "河北, 中国",
+        "key": "weathercn:101090101",
+        "latitude": "38.042",
+        "locationKey": "weathercn:101090101",
+        "longitude": "114.498",
+        "name": "石家庄市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "山西省 太原市",
+      "query": "太原市",
+      "record": {
+        "affiliation": "山西, 中国",
+        "key": "weathercn:101100101",
+        "latitude": "37.893",
+        "locationKey": "weathercn:101100101",
+        "longitude": "112.551",
+        "name": "太原市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "辽宁省 沈阳市",
+      "query": "沈阳市",
+      "record": {
+        "affiliation": "辽宁, 中国",
+        "key": "weathercn:101070101",
+        "latitude": "41.799",
+        "locationKey": "weathercn:101070101",
+        "longitude": "123.418",
+        "name": "沈阳市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "吉林省 长春市",
+      "query": "长春市",
+      "record": {
+        "affiliation": "吉林, 中国",
+        "key": "weathercn:101060101",
+        "latitude": "43.871",
+        "locationKey": "weathercn:101060101",
+        "longitude": "125.324",
+        "name": "长春市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "黑龙江省 哈尔滨市",
+      "query": "哈尔滨市",
+      "record": {
+        "affiliation": "黑龙江, 中国",
+        "key": "weathercn:101050101",
+        "latitude": "45.758",
+        "locationKey": "weathercn:101050101",
+        "longitude": "126.645",
+        "name": "哈尔滨市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "江苏省 南京市",
+      "query": "南京市",
+      "record": {
+        "affiliation": "江苏, 中国",
+        "key": "weathercn:101190101",
+        "latitude": "32.048",
+        "locationKey": "weathercn:101190101",
+        "longitude": "118.769",
+        "name": "南京市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "浙江省 杭州市",
+      "query": "杭州市",
+      "record": {
+        "affiliation": "浙江, 中国",
+        "key": "weathercn:101210101",
+        "latitude": "30.319",
+        "locationKey": "weathercn:101210101",
+        "longitude": "120.165",
+        "name": "杭州市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "安徽省 合肥市",
+      "query": "合肥市",
+      "record": {
+        "affiliation": "安徽, 中国",
+        "key": "weathercn:101220101",
+        "latitude": "31.861",
+        "locationKey": "weathercn:101220101",
+        "longitude": "117.275",
+        "name": "合肥市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "福建省 福州市",
+      "query": "福州市",
+      "record": {
+        "affiliation": "福建, 中国",
+        "key": "weathercn:101230101",
+        "latitude": "26.071",
+        "locationKey": "weathercn:101230101",
+        "longitude": "119.303",
+        "name": "福州市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "江西省 南昌市",
+      "query": "南昌市",
+      "record": {
+        "affiliation": "江西, 中国",
+        "key": "weathercn:101240101",
+        "latitude": "28.671",
+        "locationKey": "weathercn:101240101",
+        "longitude": "115.889",
+        "name": "南昌市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "山东省 济南市",
+      "query": "济南市",
+      "record": {
+        "affiliation": "山东, 中国",
+        "key": "weathercn:101120101",
+        "latitude": "36.663",
+        "locationKey": "weathercn:101120101",
+        "longitude": "117.009",
+        "name": "济南市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "河南省 郑州市",
+      "query": "郑州市",
+      "record": {
+        "affiliation": "河南, 中国",
+        "key": "weathercn:101180101",
+        "latitude": "34.758",
+        "locationKey": "weathercn:101180101",
+        "longitude": "113.641",
+        "name": "郑州市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "湖北省 武汉市",
+      "query": "武汉市",
+      "record": {
+        "affiliation": "湖北, 中国",
+        "key": "weathercn:101200101",
+        "latitude": "30.573",
+        "locationKey": "weathercn:101200101",
+        "longitude": "114.279",
+        "name": "武汉市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "湖南省 长沙市",
+      "query": "长沙市",
+      "record": {
+        "affiliation": "湖南, 中国",
+        "key": "weathercn:101250101",
+        "latitude": "28.197",
+        "locationKey": "weathercn:101250101",
+        "longitude": "112.967",
+        "name": "长沙市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "广东省 广州市",
+      "query": "广州市",
+      "record": {
+        "affiliation": "广东, 中国",
+        "key": "weathercn:101280101",
+        "latitude": "23.108",
+        "locationKey": "weathercn:101280101",
+        "longitude": "113.265",
+        "name": "广州市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "海南省 海口市",
+      "query": "海口市",
+      "record": {
+        "affiliation": "海南, 中国",
+        "key": "weathercn:101310101",
+        "latitude": "20.039",
+        "locationKey": "weathercn:101310101",
+        "longitude": "110.343",
+        "name": "海口市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "四川省 成都市",
+      "query": "成都市",
+      "record": {
+        "affiliation": "四川, 中国",
+        "key": "weathercn:101270101",
+        "latitude": "30.67",
+        "locationKey": "weathercn:101270101",
+        "longitude": "104.071",
+        "name": "成都市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "贵州省 贵阳市",
+      "query": "贵阳市",
+      "record": {
+        "affiliation": "贵州, 中国",
+        "key": "weathercn:101260101",
+        "latitude": "26.572",
+        "locationKey": "weathercn:101260101",
+        "longitude": "106.7",
+        "name": "贵阳市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "云南省 昆明市",
+      "query": "昆明市",
+      "record": {
+        "affiliation": "云南, 中国",
+        "key": "weathercn:101290101",
+        "latitude": "25.051",
+        "locationKey": "weathercn:101290101",
+        "longitude": "102.702",
+        "name": "昆明市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "陕西省 西安市",
+      "query": "西安市",
+      "record": {
+        "affiliation": "陕西, 中国",
+        "key": "weathercn:101110101",
+        "latitude": "34.263",
+        "locationKey": "weathercn:101110101",
+        "longitude": "108.948",
+        "name": "西安市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "甘肃省 兰州市",
+      "query": "兰州市",
+      "record": {
+        "affiliation": "甘肃, 中国",
+        "key": "weathercn:101160101",
+        "latitude": "36.068",
+        "locationKey": "weathercn:101160101",
+        "longitude": "103.751",
+        "name": "兰州市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "青海省 西宁市",
+      "query": "西宁市",
+      "record": {
+        "affiliation": "青海, 中国",
+        "key": "weathercn:101150101",
+        "latitude": "36.621",
+        "locationKey": "weathercn:101150101",
+        "longitude": "101.778",
+        "name": "西宁市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "内蒙古自治区 呼和浩特市",
+      "query": "呼和浩特市",
+      "record": {
+        "affiliation": "内蒙古, 中国",
+        "key": "weathercn:101080101",
+        "latitude": "40.819",
+        "locationKey": "weathercn:101080101",
+        "longitude": "111.686",
+        "name": "呼和浩特市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "广西壮族自治区 南宁市",
+      "query": "南宁市",
+      "record": {
+        "affiliation": "广西, 中国",
+        "key": "weathercn:101300101",
+        "latitude": "22.838",
+        "locationKey": "weathercn:101300101",
+        "longitude": "108.295",
+        "name": "南宁市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "西藏自治区 拉萨市",
+      "query": "拉萨市",
+      "record": {
+        "affiliation": "西藏, 中国",
+        "key": "weathercn:101140101",
+        "latitude": "29.656",
+        "locationKey": "weathercn:101140101",
+        "longitude": "91.126",
+        "name": "拉萨市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "宁夏回族自治区 银川市",
+      "query": "银川市",
+      "record": {
+        "affiliation": "宁夏, 中国",
+        "key": "weathercn:101170101",
+        "latitude": "38.468",
+        "locationKey": "weathercn:101170101",
+        "longitude": "106.263",
+        "name": "银川市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "新疆维吾尔自治区 乌鲁木齐市",
+      "query": "乌鲁木齐市",
+      "record": {
+        "affiliation": "新疆, 中国",
+        "key": "weathercn:101130101",
+        "latitude": "43.781",
+        "locationKey": "weathercn:101130101",
+        "longitude": "87.585",
+        "name": "乌鲁木齐市",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 万州区",
+      "query": "万州区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101041300",
+        "latitude": "30.46",
+        "locationKey": "weathercn:101041300",
+        "longitude": "108.24",
+        "name": "万州区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 涪陵区",
+      "query": "涪陵区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101041400",
+        "latitude": "29.686",
+        "locationKey": "weathercn:101041400",
+        "longitude": "107.325",
+        "name": "涪陵区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 渝中区",
+      "query": "渝中区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101041200",
+        "latitude": "29.555",
+        "locationKey": "weathercn:101041200",
+        "longitude": "106.547",
+        "name": "渝中区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 大渡口区",
+      "query": "大渡口区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101043500",
+        "latitude": "29.424",
+        "locationKey": "weathercn:101043500",
+        "longitude": "106.465",
+        "name": "大渡口区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 江北区",
+      "query": "江北区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101043700",
+        "latitude": "29.575",
+        "locationKey": "weathercn:101043700",
+        "longitude": "106.533",
+        "name": "江北区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 沙坪坝区",
+      "query": "沙坪坝区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101043800",
+        "latitude": "29.547",
+        "locationKey": "weathercn:101043800",
+        "longitude": "106.464",
+        "name": "沙坪坝区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 九龙坡区",
+      "query": "九龙坡区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101043900",
+        "latitude": "29.435",
+        "locationKey": "weathercn:101043900",
+        "longitude": "106.371",
+        "name": "九龙坡区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 南岸区",
+      "query": "南岸区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101044000",
+        "latitude": "29.542",
+        "locationKey": "weathercn:101044000",
+        "longitude": "106.667",
+        "name": "南岸区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 北碚区",
+      "query": "北碚区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101040800",
+        "latitude": "29.83",
+        "locationKey": "weathercn:101040800",
+        "longitude": "106.439",
+        "name": "北碚区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 綦江区",
+      "query": "綦江区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101043300",
+        "latitude": "28.821",
+        "locationKey": "weathercn:101043300",
+        "longitude": "106.649",
+        "name": "綦江区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 大足区",
+      "query": "大足区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101042600",
+        "latitude": "29.62",
+        "locationKey": "weathercn:101042600",
+        "longitude": "105.749",
+        "name": "大足区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 渝北区",
+      "query": "渝北区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101040700",
+        "latitude": "29.724",
+        "locationKey": "weathercn:101040700",
+        "longitude": "106.631",
+        "name": "渝北区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 巴南区",
+      "query": "巴南区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101040900",
+        "latitude": "29.379",
+        "locationKey": "weathercn:101040900",
+        "longitude": "106.524",
+        "name": "巴南区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 黔江区",
+      "query": "黔江区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101041100",
+        "latitude": "29.538",
+        "locationKey": "weathercn:101041100",
+        "longitude": "108.777",
+        "name": "黔江区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 长寿区",
+      "query": "长寿区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101041000",
+        "latitude": "29.972",
+        "locationKey": "weathercn:101041000",
+        "longitude": "107.148",
+        "name": "长寿区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 江津区",
+      "query": "江津区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101040500",
+        "latitude": "28.998",
+        "locationKey": "weathercn:101040500",
+        "longitude": "106.205",
+        "name": "江津区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 合川区",
+      "query": "合川区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101040300",
+        "latitude": "30.114",
+        "locationKey": "weathercn:101040300",
+        "longitude": "106.318",
+        "name": "合川区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 永川区",
+      "query": "永川区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101040200",
+        "latitude": "29.251",
+        "locationKey": "weathercn:101040200",
+        "longitude": "105.853",
+        "name": "永川区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 南川区",
+      "query": "南川区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101040400",
+        "latitude": "29.137",
+        "locationKey": "weathercn:101040400",
+        "longitude": "107.161",
+        "name": "南川区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 璧山区",
+      "query": "璧山区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101042900",
+        "latitude": "29.585",
+        "locationKey": "weathercn:101042900",
+        "longitude": "106.196",
+        "name": "璧山区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 铜梁区",
+      "query": "铜梁区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101042800",
+        "latitude": "29.809",
+        "locationKey": "weathercn:101042800",
+        "longitude": "106.027",
+        "name": "铜梁区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 潼南区",
+      "query": "潼南区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101042100",
+        "latitude": "30.112",
+        "locationKey": "weathercn:101042100",
+        "longitude": "105.772",
+        "name": "潼南区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 荣昌区",
+      "query": "荣昌区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101042700",
+        "latitude": "29.469",
+        "locationKey": "weathercn:101042700",
+        "longitude": "105.51",
+        "name": "荣昌区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 开州区",
+      "query": "开州区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101041500",
+        "latitude": "31.12",
+        "locationKey": "weathercn:101041500",
+        "longitude": "108.26",
+        "name": "开州区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 梁平区",
+      "query": "梁平区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101042300",
+        "latitude": "30.659",
+        "locationKey": "weathercn:101042300",
+        "longitude": "107.736",
+        "name": "梁平区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 武隆区",
+      "query": "武隆区",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101043100",
+        "latitude": "29.354",
+        "locationKey": "weathercn:101043100",
+        "longitude": "107.656",
+        "name": "武隆区",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 城口县",
+      "query": "城口县",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101041600",
+        "latitude": "31.919",
+        "locationKey": "weathercn:101041600",
+        "longitude": "108.77",
+        "name": "城口县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 丰都县",
+      "query": "丰都县",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101043000",
+        "latitude": "29.912",
+        "locationKey": "weathercn:101043000",
+        "longitude": "107.834",
+        "name": "丰都县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 垫江县",
+      "query": "垫江县",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101042200",
+        "latitude": "30.249",
+        "locationKey": "weathercn:101042200",
+        "longitude": "107.444",
+        "name": "垫江县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 忠县",
+      "query": "忠县",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101042400",
+        "latitude": "30.18",
+        "locationKey": "weathercn:101042400",
+        "longitude": "108.02",
+        "name": "忠县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 云阳县",
+      "query": "云阳县",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101041700",
+        "latitude": "31.009",
+        "locationKey": "weathercn:101041700",
+        "longitude": "108.827",
+        "name": "云阳县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 奉节县",
+      "query": "奉节县",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101041900",
+        "latitude": "30.936",
+        "locationKey": "weathercn:101041900",
+        "longitude": "109.387",
+        "name": "奉节县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 巫山县",
+      "query": "巫山县",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101042000",
+        "latitude": "31.123",
+        "locationKey": "weathercn:101042000",
+        "longitude": "109.874",
+        "name": "巫山县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 巫溪县",
+      "query": "巫溪县",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101041800",
+        "latitude": "31.406",
+        "locationKey": "weathercn:101041800",
+        "longitude": "109.622",
+        "name": "巫溪县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 石柱土家族自治县",
+      "query": "石柱",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101042500",
+        "latitude": "30.0",
+        "locationKey": "weathercn:101042500",
+        "longitude": "108.07",
+        "name": "石柱县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 秀山土家族苗族自治县",
+      "query": "秀山",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101043600",
+        "latitude": "28.45",
+        "locationKey": "weathercn:101043600",
+        "longitude": "108.988",
+        "name": "秀山县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 酉阳土家族苗族自治县",
+      "query": "酉阳",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101043400",
+        "latitude": "28.836",
+        "locationKey": "weathercn:101043400",
+        "longitude": "108.768",
+        "name": "酉阳县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 彭水苗族土家族自治县",
+      "query": "彭水",
+      "record": {
+        "affiliation": "重庆市, 中国",
+        "key": "weathercn:101043200",
+        "latitude": "29.18",
+        "locationKey": "weathercn:101043200",
+        "longitude": "108.1",
+        "name": "彭水县",
+        "status": 0,
+        "timeZoneShift": 0
+      }
+    },
+    {
+      "standard_name": "重庆市 南岸区 长生桥镇",
+      "fallback": "南岸区气象站"
+    },
+    {
+      "standard_name": "重庆市 南岸区 长河湾",
+      "fallback": "南岸区气象站"
+    }
+  ],
+  "errors": []
+}
