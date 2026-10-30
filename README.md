@@ -10,7 +10,7 @@ Rust 单二进制 `xishu`，axum 0.8 + tokio，无数据库、无账号，**只�
 适合时钟页面、罗盘、点名器、脚本这类调用方。代码以 **GPL-3.0** 发布，
 想读、想改、想拿去搭一个自己的，都请便。
 
-- 默认监听 `127.0.0.1:9094`（CyQuote 占 9093）
+- 默认监听 `127.0.0.1:9094`（若同机端口被占可在 `config.json` 改）
 - 数据与配置放在二进制同目录：`config.json` + `data/`
 - 接口文档：`GET /v1/openapi.json`（手写 OpenAPI 3.1，已编译进二进制）
 
@@ -209,7 +209,7 @@ curl -s '127.0.0.1:9094/v1/quote?count=2&category=%E5%8A%B1%E5%BF%97'
 curl -s '127.0.0.1:9094/api/v1/quote?count=1'
 ```
 
-`/v1/quote` 的返回字段与 CyQuote 完全一致（`value` / `from` / `author` / `category` /
+`/v1/quote` 的返回字段与既有语录服务完全一致（`value` / `from` / `author` / `category` /
 `source`），老客户端换域名即可。`count=1` 返回对象，`count>1` 返回数组。
 
 `daily=1` 是「**每个 IP 每天固定**」：服务端用 `quote.daily_seed_salt` 作 HMAC-SHA256
@@ -347,7 +347,7 @@ nginx 层（`nginx.conf` 的 http 块）另有一道 `limit_req`：
   字符串，文本用内置 0–30 映射表，未知码回「未知」。真实上游响应样例在
   `tests/fixtures/xiaomi_weather.json`，测试用它做 mock 上游，不访问外网。
 
-- **语录 `data/quotes.jsonc`**：从 CyQuote 拷贝的样例结构（分类 → 语录数组），
+- **语录 `data/quotes.jsonc`**：沿用既有的样例结构（分类 → 语录数组），
   支持 JSONC 注释与尾逗号，空 `value` 的条目加载时会被丢弃。
   `daily=1` 用 `daily_seed_salt` 作 HMAC 密钥，按「客户端 IP + 时区日期」生成 `daily_uuid`
   再据此取句：同一天同一 IP 恒定，不落库也不保存 IP。
