@@ -1,10 +1,14 @@
 # 昔枢 CyreneAPI
 
-把散落在各个小工具里的「公共事实」收成一个入口：**时间、天气、语录、地名解析**，
-外加 Base64 / 哈希 / JSON / 时区 / 随机数 / 二维码等**纯本地计算**的小工具。
-面向 CyTime 时钟、CyreneCompass、点名器、脚本这类调用方，不是教学专用件。
+一个公开、只读的「公共事实」接口：**时间、天气（中国大陆）、语录、地名解析**，
+外加 Base64 / 哈希 / JSON / 时区换算 / 随机数 / 二维码几个**纯本地计算**的小工具。
 
-Rust 单二进制 `xishu`，axum 0.8 + tokio，无数据库、无账号、不写 cookie，**只读、无状态**。
+线上长期跑在 **https://api.cyrene.hk**，接口文档与落地页同在这个域名下，打开就能问；
+**不用注册、不用 API Key**，不写 cookie，也不会记住你是谁。
+
+Rust 单二进制 `xishu`，axum 0.8 + tokio，无数据库、无账号，**只读、无状态**。
+适合时钟页面、罗盘、点名器、脚本这类调用方。代码以 **GPL-3.0** 发布，
+想读、想改、想拿去搭一个自己的，都请便。
 
 - 默认监听 `127.0.0.1:9094`（CyQuote 占 9093）
 - 数据与配置放在二进制同目录：`config.json` + `data/`
@@ -18,7 +22,7 @@ CyreneAPI/
 ├── .gitignore
 ├── config.example.json        # 配置样例（首次启动会自动生成 config.json）
 ├── assets/openapi.json        # OpenAPI 3.1，include_str! 打进二进制
-├── www/                       # 落地页构建产物（不入库，由 CyreneAPIWeb 构建后拷入）
+├── www/                       # 落地页构建产物（不入库，由前端仓库构建后拷入）
 ├── data/
 │   ├── places.jsonc           # 地名索引（必需；缺失则启动失败）
 │   └── quotes.jsonc           # 语录库（缺失则 quote 模块自动关闭）
@@ -35,8 +39,6 @@ CyreneAPI/
 ## 编译与运行
 
 ```bash
-cd /CyreneProject/CyreneAPI
-
 cargo build --release          # 产物 target/release/xishu
 cargo test                     # 单元 + 集成测试，全部离线
 ```
@@ -71,11 +73,11 @@ systemctl daemon-reload && systemctl enable --now xishu
 ## 落地页与部署
 
 `/` 以及所有非 `/v1`、非 `/api/v1` 的路径由静态落地页提供。页面本体**不在本仓库**：
-它在另一个仓库 **CyreneAPIWeb** 里构建，产物拷进二进制同目录的 `www/`。所以 `www/`
+它由前端源码单独构建，产物拷进二进制同目录的 `www/`。所以 `www/`
 不入库（见 `.gitignore`），服务端只负责把文件回给浏览器。
 
 ```bash
-# 在 CyreneAPIWeb 里构建，然后把产物拷到部署目录
+# 在前端仓库里构建，然后把产物拷到部署目录
 npm run build
 rsync -a --delete dist/ /opt/xishu/www/
 systemctl restart xishu
@@ -307,7 +309,7 @@ curl -s '127.0.0.1:9094/v1/district?query=%E5%8D%97%E5%B2%B8'
 {"error":{"code":"rate_limited","message":"超出请求限制","hint":"请 1 分钟后再试"}}
 ```
 
-nginx 层（`/www/server/nginx/conf/nginx.conf` 的 http 块）另有一道 `limit_req`：
+nginx 层（`nginx.conf` 的 http 块）另有一道 `limit_req`：
 `/v1/quote`、`/api/v1/quote` 走 `xishu_quote`（10r/m，burst=3），其余 `/v1/`、`/api/`
 走 `xishu_api`（30r/m，burst=10），落地页走 `xishu_site`（120r/m，burst=40），
 429 用同一段 JSON 错误体。
@@ -397,7 +399,7 @@ scripts/smoke.sh http://127.0.0.1:9095 # 指定地址
 
 脚本对 SPEC 第八节的七条请求逐条断言（状态码、响应头、字段形状、地名解析结果、
 兼容路径响应一致、almanac 501），打印每条结果，任一失败退出码为 1。
-注意：天气两条会真实访问小米上游，需要外网；网络受限时先 `source /root/useproxy.sh`。
+注意：天气两条会真实访问小米上游，需要外网；网络受限时请先自行配置 HTTP 代理。
 
 ## 许可证
 
