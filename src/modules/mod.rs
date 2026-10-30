@@ -1,6 +1,6 @@
 use std::{net::SocketAddr, sync::Arc};
 
-use axum::{extract::{ConnectInfo, Request, State}, http::{header, HeaderValue, StatusCode},
+use axum::{extract::{ConnectInfo, Request, State}, http::{header, HeaderValue, Method, StatusCode},
     middleware::{self, Next}, response::{IntoResponse, Response}, routing::get, Router};
 
 use crate::{error::ApiError, state::AppState, web};
@@ -52,7 +52,34 @@ pub fn app(state: Arc<AppState>) -> Router {
         .layer(middleware::from_fn_with_state(state.clone(), common))
         .with_state(state.clone());
     // 其余路径交给静态落地页；www/ 缺失时它自己回 JSON 404，API 完全不受影响。
-    api.fallback_service(web::router(state.web_root.clone()))
+    let app = api.fallback_service(web::router(state.web_root.clone()));
+    // CORS 与预检是**全局唯一来源**：包在路由最外层，API、落地页、静态资源、错误体全都经过它，
+    // nginx 不再写任何 Access-Control-* 头（两处都写会让浏览器看到重复头直接报错）。
+    app.layer(middleware::from_fn(cors))
+}
+
+/// 公开只读接口：`Access-Control-Allow-Origin: *` 是唯一正确的策略。
+///
+/// 服务无账号、无 cookie、不区分调用方，所以不设 `Access-Control-Allow-Credentials`
+/// （`*` 与凭据不能共存，加了反而让浏览器整体拒绝）。
+async fn cors(request: Request, next: Next) -> Response {
+    // 预检不跑业务、不计入限流：直接 204，只带 CORS 头。
+    if request.method() == Method::OPTIONS {
+        let mut response = StatusCode::NO_CONTENT.into_response();
+        response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        allow_cors(response.headers_mut());
+        return response;
+    }
+    let mut response = next.run(request).await;
+    allow_cors(response.headers_mut());
+    response
+}
+
+fn allow_cors(headers: &mut axum::http::HeaderMap) {
+    headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+    headers.insert(header::ACCESS_CONTROL_ALLOW_METHODS, HeaderValue::from_static("GET, HEAD, OPTIONS"));
+    headers.insert(header::ACCESS_CONTROL_ALLOW_HEADERS, HeaderValue::from_static("*"));
+    headers.insert(header::ACCESS_CONTROL_MAX_AGE, HeaderValue::from_static("86400"));
 }
 
 async fn almanac() -> ApiError { ApiError::ModuleDisabled }

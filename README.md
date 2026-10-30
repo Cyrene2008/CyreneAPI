@@ -99,7 +99,12 @@ systemctl restart xishu
 | `index.html`（含 SPA 回落出来的入口页） | `no-cache`，每次回源校验，部署后立刻生效 |
 | `/assets/` 下的构建产物 | `public, max-age=31536000, immutable`（文件名带内容 hash，可常年缓存） |
 | 其他静态文件（`favicon.ico`、`robots.txt` 等） | `public, max-age=3600` |
-| API 响应 | 完全不变：各模块自己的值，错误一律 `no-store` |
+| `/v1/quote`（非 `daily`） | `no-store`：每次都是随机句，任何中间层缓存（nginx / CF）都会让所有人 60 秒内拿到同一句 |
+| `/v1/quote?daily=1` | `private, max-age=600`：内容因 IP 而异，只允许调用方私有缓存 |
+| `/v1/weather` | `public, max-age=300`：天气 5 分钟内不会变，允许共享缓存 |
+| `/v1/image/qrcode` | `public, max-age=3600`：同一 `text`/`size` 输出恒定，幂等，可安全缓存 |
+| 其余 API（`health`、`time`、`openapi.json`、`text`、`convert`、`misc`、`district`） | `no-store` |
+| 所有错误体（400/404/429/501/500） | `no-store`，与状态码无关 |
 
 落地页响应**不带** `X-Xishu-Module`——那个头只属于 API。`www/` 不存在或没有
 `index.html` 时，根路径返回与 API 相同的统一错误体（`Content-Type:
@@ -156,7 +161,7 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 ## 接口清单
 
 所有响应 `Content-Type: application/json; charset=utf-8`，并带
-`X-Xishu-Module: <模块>` 与 `Cache-Control`。
+`X-Xishu-Module: <模块>`、`Cache-Control` 与 CORS 头（见下）。
 
 统一错误体：
 
@@ -172,7 +177,7 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 | GET | `/v1/health` | 服务身份、版本、实际模块状态；不缓存、不计入限流 |
 | GET | `/v1/time?tz=` | 当前时间（秒/毫秒/ISO/时区/偏移/ISO 周/年内第几天/是否周末）；`no-store` |
 | GET | `/v1/weather?place=&days=&raw=` | 地名解析 + 天气；`days` 1–15 默认 5；缓存 `public, max-age=300` |
-| GET | `/v1/quote?category=&count=&daily=&tz=` | 语录；`count` 1–10 默认 1；`category` 可重复或逗号分隔；`public, max-age=60`（`daily=1` 时 `private, max-age=600`，并多一个 `daily_uuid`） |
+| GET | `/v1/quote?category=&count=&daily=&tz=` | 语录；`count` 1–10 默认 1；`category` 可重复或逗号分隔；非 daily 为 `no-store`（随机句不能被中间层缓存），`daily=1` 时 `private, max-age=600` 并多一个 `daily_uuid` |
 | GET | `/v1/almanac` | v1 留位，恒 501 `module_disabled` |
 | GET | `/v1/text/base64?mode=&text=` | Base64 编解码；`mode` 默认 `encode`；解码非法 400 |
 | GET | `/v1/text/hash?algo=&text=` | MD5/SHA-1/SHA-256，小写十六进制；`algo` 默认 `sha256` |
@@ -212,12 +217,32 @@ curl -s '127.0.0.1:9094/api/v1/quote?count=1'
 - 同一天、同一处网络（同一出口 IP）多次请求，拿到的永远是同一个 `daily_uuid` 与同一句；
 - 换 IP、换日期、或换分类集合都会换句（换分类时 `daily_uuid` 不变）；
 - `daily=1` 的响应因人而异，缓存头是 `private, max-age=600`（不能 `public`，否则中间缓存会串味）；
-- 非 daily 响应**不带** `daily_uuid`，字段仍是原来的 5 个，缓存头仍是 `public, max-age=60`。
+- 非 daily 响应**不带** `daily_uuid`，字段仍是原来的 5 个；缓存头是 `no-store`——
+  「随机」只存在于应用层，nginx 之类的中间层只认 `public` / `max-age`，一旦允许公共缓存，
+  60 秒内所有调用方都会拿到同一句（这就是曾经的线上 bug）。
 
 日期用的时区可由 `tz` 指定（IANA 名，缺省 `default_tz`），非法时区返回 400。
 服务端**不落库、不存 IP**，`daily_uuid` 只是当场算出来的。这里必须用 HMAC 而不是裸哈希：
 IPv4 只有 43 亿个可能值，`sha256(ip|date)` 可以被离线枚举反推出调用方 IP；带密钥后，
 没有 `daily_seed_salt` 的人无法反推。
+
+### CORS
+
+公开只读、无鉴权、不依赖 cookie，所以跨域一律放开：**应用层是唯一来源**——`src/modules/mod.rs`
+最外层的 `cors` 中间件对**所有响应**（API、错误体、落地页、静态资源）发
+
+```
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: GET, HEAD, OPTIONS
+Access-Control-Allow-Headers: *
+Access-Control-Max-Age: 86400
+```
+
+`OPTIONS` 预检直接回 `204`，不跑业务逻辑、也不计入限流（未知路径同样如此）。
+`*` 与凭据不能共存，所以**不发** `Access-Control-Allow-Credentials`——服务本来也不需要凭据。
+nginx 侧不再写任何 `Access-Control-*`，否则会出现两个 ACAO 头，浏览器会直接拒绝这次跨域请求。
+例外只有一处：`/assets/` 的静态文件由 nginx 的静态 location 直接发（根本不进应用），
+那里单独补了 `Access-Control-Allow-Origin: "*"`；API 与落地页仍然只由应用层发头。
 
 ### 本地工具接口（第一批）
 
@@ -234,7 +259,7 @@ IPv4 只有 43 亿个可能值，`sha256(ip|date)` 可以被离线枚举反推�
 | `/v1/misc/date-diff` | `from`、`to`（必填，`YYYY-MM-DD`）、`unit`=`days`/`weeks`/`hours`（默认 `days`） | 按日历日计算，反向为负；`weeks` 为整天数除以 7 截断，`hours` 为整天数 ×24，并给 `same_day` 与两端星期 |
 | `/v1/misc/random` | `type`=`int`/`string`/`uuid`（默认 `int`）、`min`/`max`（int，默认 1–100 闭区间）、`length`（string，1–128，默认 16）、`count`=1–20 | 字符串为大小写字母+数字，`uuid` 为 v4；`count=1` 返回对象、`count>1` 返回数组，与 quote 一致 |
 | `/v1/image/qrcode` | `text`（必填，≤512 字节）、`size`=128–1024（默认 256）、`format`=`svg` | 返回 `Content-Type: image/svg+xml; charset=utf-8` 与 `Cache-Control: public, max-age=3600`；带 4 模块静默区，可直接用 `<img>` 引用；错误体仍是 JSON |
-| `/v1/district` | `query`（必填，≤128 字）、`level`=`province`/`city`/`district`/`street`（可选） | 只查随二进制发布的 `data/places.jsonc`（五级匹配：精确/拼音/前缀/包含/模糊），返回标准名、层级、上级、`location_key`、经纬度、别名、拼音、首字母；认不出 404，**绝不走上游**；命中缓存一小时 |
+| `/v1/district` | `query`（必填，≤128 字）、`level`=`province`/`city`/`district`/`street`（可选） | 只查随二进制发布的 `data/places.jsonc`（五级匹配：精确/拼音/前缀/包含/模糊），返回标准名、层级、上级、`location_key`、经纬度、别名、拼音、首字母；认不出 404，**绝不走上游**；`no-store` |
 
 示例：
 
@@ -337,7 +362,7 @@ nginx 层（`/www/server/nginx/conf/nginx.conf` 的 http 块）另有一道 `lim
 ## 测试与验收
 
 ```bash
-cargo test        # 单元 27 + 集成 28，全部离线
+cargo test        # 单元 27 + 集成 30，全部离线
 cargo build --release
 ```
 
@@ -349,6 +374,9 @@ quote 第 11 次 429 且响应体只有 `error`、Retry-After 为正整数、quo
 参数校验、time/almanac/openapi 形状，以及静态落地页（`www/` 存在时 `/` 与 SPA 回落都是
 `text/html` + `no-cache`、`/assets/` 常年缓存、`www/` 缺失时回 JSON 404 且 API 行为不变）。
 落地页用例用 tempdir 自造 base 目录，不依赖仓库里真实的 `www/`。
+CORS 另有两个用例：任意来源（API、错误体、落地页、`/assets/` 静态资源）都拿到**唯一一个**
+`Access-Control-Allow-Origin: *` 且不带 `Allow-Credentials`；`OPTIONS` 预检恒 204、带 CORS 头，
+且不打业务、不计入限流（限额 1 的服务在 15 次预检后仍能正常 GET 一次）。
 
 第一批本地工具各有独立用例：Base64 编解码与非法输入、hash 的已知向量（`abc` 的
 MD5/SHA-1/SHA-256）、JSON 格式化/压缩与行列号错误不回显原文、时区换算双向 ISO/偏移/星期与

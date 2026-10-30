@@ -140,7 +140,7 @@ expect_jq '每条含 value/from/author/category/source' \
   '[.[] | has("value") and has("from") and has("author") and has("category") and has("source")] | all'
 expect_jq 'source = CyreneAPI' '[.[].source] | all(. == "CyreneAPI")'
 expect_jq 'value 非空' '[.[].value | length > 0] | all'
-if [ "$CACHE" = "public, max-age=60" ]; then ok 'Cache-Control = public, max-age=60'; else bad "Cache-Control 期望 public, max-age=60，实际 ${CACHE:-<空>}"; fi
+if [ "$CACHE" = "no-store" ]; then ok 'Cache-Control = no-store（随机句不能被中间层缓存）'; else bad "Cache-Control 期望 no-store，实际 ${CACHE:-<空>}"; fi
 # 分类不硬编码：从响应里取第一个分类，语录数据换分类集合后脚本仍然可用。
 CATEGORY="$(printf '%s' "$BODY" | jq -r '.[0].category[0] // empty')"
 if [ -n "$CATEGORY" ]; then ok "取到分类：$CATEGORY"; else bad '响应里没有 category，后续 daily 用例无法选分类'; fi
@@ -175,6 +175,26 @@ expect_status 501 'almanac 恒返回 501'
 expect_module almanac
 expect_jq 'error.code = module_disabled' '.error.code == "module_disabled"'
 expect_jq '错误体三字段齐全' '(.error | keys) == ["code","hint","message"]'
+
+# ---------------------------------------------------------------- 8. CORS
+section '8. CORS（任意来源都能调）'
+CORS_HEADERS="$(curl -sS -m 10 -D - -o /dev/null -H 'Origin: https://example.com' "$BASE/v1/health" | tr -d '\r')"
+ACAO_COUNT="$(printf '%s\n' "$CORS_HEADERS" | grep -ci '^access-control-allow-origin:')"
+ACAO_VALUE="$(printf '%s\n' "$CORS_HEADERS" | awk 'BEGIN{IGNORECASE=1} /^access-control-allow-origin:/ {sub(/^[^:]*:[ ]*/,""); print}' | head -1)"
+if [ "$ACAO_COUNT" = "1" ]; then ok '只有 1 个 Access-Control-Allow-Origin'; else bad "Access-Control-Allow-Origin 应只有 1 个，实际 $ACAO_COUNT"; fi
+if [ "$ACAO_VALUE" = "*" ]; then ok 'Access-Control-Allow-Origin = *'; else bad "Access-Control-Allow-Origin 期望 *，实际 ${ACAO_VALUE:-<空>}"; fi
+if printf '%s\n' "$CORS_HEADERS" | grep -qi '^access-control-allow-credentials:'; then
+  bad '不应出现 Access-Control-Allow-Credentials（* 与凭据不能共存）'
+else
+  ok '未发 Access-Control-Allow-Credentials'
+fi
+
+PREFLIGHT="$(curl -sS -m 10 -o /dev/null -D - -X OPTIONS \
+  -H 'Origin: https://example.com' -H 'Access-Control-Request-Method: GET' \
+  -w '%{http_code}' "$BASE/v1/health" | tr -d '\r')"
+PREFLIGHT_STATUS="$(printf '%s\n' "$PREFLIGHT" | tail -1)"
+if [ "$PREFLIGHT_STATUS" = "204" ]; then ok 'OPTIONS 预检返回 204'; else bad "OPTIONS 预检期望 204，实际 ${PREFLIGHT_STATUS:-<空>}"; fi
+if printf '%s\n' "$PREFLIGHT" | grep -qi '^access-control-allow-origin: \*'; then ok '预检带 ACAO *'; else bad '预检缺少 ACAO *'; fi
 
 # ---------------------------------------------------------------- 汇总
 printf '\n----------------------------------------\n'

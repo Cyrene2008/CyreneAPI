@@ -153,9 +153,11 @@ pub async fn get(
     } else {
         Json(quotes).into_response()
     };
-    // daily=1 的内容因人（IP）而异，只能私有缓存；非 daily 仍然是全站可共享的随机句。
+    // daily=1 的内容因人（IP）而异，只能私有缓存；非 daily 是随机句，任何中间层缓存都会
+    // 让所有人短时间内看到同一句（nginx 等只认 public/max-age，不区分「随机」语义），
+    // 所以必须 no-store，连浏览器都不许存。
     response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static(
-        if daily { "private, max-age=600" } else { "public, max-age=60" }
+        if daily { "private, max-age=600" } else { "no-store" }
     ));
     Ok(response)
 }

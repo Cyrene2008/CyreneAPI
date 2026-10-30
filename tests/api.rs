@@ -592,7 +592,8 @@ async fn daily_quote_is_per_ip_and_carries_daily_uuid() {
     assert_eq!(status, reqwest::StatusCode::OK);
     assert!(plain.get("daily_uuid").is_none(), "非 daily 不应出现 daily_uuid");
     assert_eq!(plain.as_object().unwrap().len(), 5);
-    assert_eq!(headers[header::CACHE_CONTROL], "public, max-age=60");
+    // 随机句不能被任何中间层缓存：nginx 只看 public/max-age，会把 60 秒内的所有人钉在同一句上。
+    assert_eq!(headers[header::CACHE_CONTROL], "no-store");
 
     // daily 的日期时区非法 → 400。
     let (status, body, _) = get_as(&format!("{url}/v1/quote?daily=1&tz=Mars/Base"), me).await;
@@ -1143,9 +1144,9 @@ async fn district_resolves_locally_and_filters_by_level() {
         assert_eq!(body["error"]["code"], "bad_request");
     }
 
-    // 命中时缓存一小时。
+    // 工具类接口统一 no-store（没有「限时有效」的语义，交给中间层缓存只会端旧数据）。
     let (_, _, headers) = get_json(&format!("{url}/v1/district?{}", q(&[("query", "南岸")]))).await;
-    assert_eq!(headers[header::CACHE_CONTROL], "public, max-age=3600");
+    assert_eq!(headers[header::CACHE_CONTROL], "no-store");
 }
 
 #[tokio::test]
@@ -1285,4 +1286,82 @@ async fn openapi_tags_cover_every_operation() {
             assert!(allowed.contains(&tag.as_str().unwrap()), "{path} 用了未知 tag {tag}");
         }
     }
+}
+
+// ---------------------------------------------------------------- CORS
+
+/// 公开只读 API：任何来源都必须能直接调用，且**只能有一个** ACAO 头（重复头会让浏览器报错）。
+#[tokio::test]
+async fn cors_is_open_to_every_origin_including_errors_and_static() {
+    let dir = temp_base();
+    write_site(dir.path());
+    let url = serve(app(state_at(dir.path()))).await;
+
+    let cases = [
+        ("/v1/health", reqwest::StatusCode::OK),
+        ("/v1/almanac", reqwest::StatusCode::NOT_IMPLEMENTED),
+        ("/v1/does-not-exist", reqwest::StatusCode::NOT_FOUND),
+        ("/assets/app-3f9c1a.js", reqwest::StatusCode::OK),
+        ("/", reqwest::StatusCode::OK),
+    ];
+    for (path, expected) in cases {
+        let response = client()
+            .get(format!("{url}{path}"))
+            .header(header::ORIGIN, "https://example.com")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), expected, "{path}");
+        let values: Vec<_> = response
+            .headers()
+            .get_all(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+            .iter()
+            .collect();
+        assert_eq!(values.len(), 1, "{path} 必须只有一个 Access-Control-Allow-Origin，实际 {values:?}");
+        assert_eq!(values[0], "*", "{path} 的 ACAO");
+        // `*` 与凭据不能共存：加了 Allow-Credentials 浏览器会整体拒绝。
+        assert!(
+            response.headers().get(header::ACCESS_CONTROL_ALLOW_CREDENTIALS).is_none(),
+            "{path} 不应带 Access-Control-Allow-Credentials"
+        );
+        // 允许的头与方法也要给全，浏览器才会真的放行自定义请求头。
+        assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_METHODS], "GET, HEAD, OPTIONS");
+        assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_HEADERS], "*");
+    }
+}
+
+/// 预检直接 204、带 CORS 头，且**不跑业务、不计入限流**；未知路径也一样。
+#[tokio::test]
+async fn preflight_returns_204_without_touching_rate_limit() {
+    let mut config = test_config();
+    config.ratelimit.enabled = true;
+    config.ratelimit.per_minute = 1;
+    config.ratelimit.per_module.insert("health".to_string(), 0);
+    let url = serve(app(state_with(MockSearch::new(None), config))).await;
+    let me = "198.51.100.90";
+
+    for path in ["/v1/time", "/v1/quote?count=1", "/v1/does-not-exist"] {
+        for _ in 0..5 {
+            let response = client()
+                .request(reqwest::Method::OPTIONS, format!("{url}{path}"))
+                .header("x-forwarded-for", me)
+                .header(header::ORIGIN, "https://example.com")
+                .header(header::ACCESS_CONTROL_REQUEST_METHOD, "GET")
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(response.status(), reqwest::StatusCode::NO_CONTENT, "预检 {path} 应 204");
+            assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*", "{path}");
+            assert_eq!(response.headers()[header::ACCESS_CONTROL_MAX_AGE], "86400", "{path}");
+            assert!(response.bytes().await.unwrap().is_empty(), "预检不应有正文：{path}");
+        }
+    }
+
+    // 预检没吃掉额度：额度 1 的 time 仍能正常 GET 一次，第二次才 429。
+    assert_eq!(
+        get_as(&format!("{url}/v1/time"), me).await.0,
+        reqwest::StatusCode::OK,
+        "预检不应计入限流"
+    );
+    assert_eq!(get_as(&format!("{url}/v1/time"), me).await.0, reqwest::StatusCode::TOO_MANY_REQUESTS);
 }

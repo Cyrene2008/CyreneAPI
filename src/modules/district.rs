@@ -87,8 +87,8 @@ pub async fn get(State(state): State<Arc<AppState>>, RawQuery(raw): RawQuery) ->
         confidence: found.confidence,
     })
     .into_response();
-    // 索引是编译期随二进制发布的静态数据，可以放心缓存一小时。
+    // 工具类接口没有「限时有效」的语义，统一 no-store，免得哪天换索引时中间层还端旧名字。
     let mut response = response;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=3600"));
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
