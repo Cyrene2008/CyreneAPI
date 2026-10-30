@@ -11,6 +11,21 @@
   },
   "quote": {"daily_seed_salt": "xishu"},
   "cache_ttl_seconds": {"place": 3600},
-  "ratelimit": {"per_minute": 60, "enabled": true},
+  "ratelimit": {
+    "enabled": true,
+    "per_minute": 30,
+    "per_module": {
+      "default": 30,
+      "time": 60,
+      "weather": 20,
+      "quote": 10,
+      "health": 0,
+      "text": 30,
+      "convert": 30,
+      "misc": 30,
+      "image": 30,
+      "district": 30
+    }
+  },
   "log_level": "info"
 }

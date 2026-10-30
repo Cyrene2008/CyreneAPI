@@ -1,6 +1,7 @@
 # 昔枢 CyreneAPI
 
-把散落在各个小工具里的「公共事实」收成一个入口：**时间、天气、语录、地名解析**。
+把散落在各个小工具里的「公共事实」收成一个入口：**时间、天气、语录、地名解析**，
+外加 Base64 / 哈希 / JSON / 时区 / 随机数 / 二维码等**纯本地计算**的小工具。
 面向 CyTime 时钟、CyreneCompass、点名器、脚本这类调用方，不是教学专用件。
 
 Rust 单二进制 `xishu`，axum 0.8 + tokio，无数据库、无账号、不写 cookie，**只读、无状态**。
@@ -120,7 +121,12 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
   },
   "quote": {"daily_seed_salt": "xishu"},
   "cache_ttl_seconds": {"place": 3600},
-  "ratelimit": {"per_minute": 60, "enabled": true},
+  "ratelimit": {
+    "enabled": true,
+    "per_minute": 30,
+    "per_module": {"default": 30, "time": 60, "weather": 20, "quote": 10, "health": 0,
+                   "text": 30, "convert": 30, "misc": 30, "image": 30, "district": 30}
+  },
   "log_level": "info"
 }
 ```
@@ -138,10 +144,11 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 | `weather.sign` | string | `zUFJoAR2ZVrDy1vF3D07` | 上游 `sign` 参数 |
 | `weather.cache_ttl_seconds` | 整数 | `600` | 天气缓存 TTL，缓存键为 `<location_key>:<days>` |
 | `weather.timeout_seconds` | 整数 | `10` | 出站请求超时（连接与整体），必须 > 0 |
-| `quote.daily_seed_salt` | string | `xishu` | `daily=1` 种子盐，改它即换当日选句序列 |
+| `quote.daily_seed_salt` | string | `xishu` | `daily=1` 的 HMAC-SHA256 密钥：同时决定 `daily_uuid` 与取句，改它即全员换句；外人没有它就无法从 uuid 反推 IP |
 | `cache_ttl_seconds.place` | 整数 | `3600` | 上游兜底解析结果写回内存索引的存活秒数（仅进程内，不落盘） |
-| `ratelimit.per_minute` | 整数 | `60` | 每 IP 每分钟令牌数（桶容量即此值）；启用时须 > 0 |
-| `ratelimit.enabled` | bool | `true` | 关闭后不限流（`/v1/health` 无论如何都不限流） |
+| `ratelimit.per_minute` | 整数 | `30` | 总兜底额度：`per_module` 里既没有该模块也没有 `default` 时才用它；启用时须 > 0 |
+| `ratelimit.per_module` | object | 见下表 | 按模块（服务）分级的每 IP 每分钟额度；`default` 键是未列出模块的兜底，`0` = 该模块不计入限流；整段缺失时自动继承默认表 |
+| `ratelimit.enabled` | bool | `true` | 关闭后全部不限流 |
 | `log_level` | string | `info` | tracing env filter；也可用环境变量 `RUST_LOG` 覆盖 |
 
 配置解析使用 `serde` + `deny_unknown_fields`：**拼错字段名会启动失败**，不会静默忽略。
@@ -165,12 +172,24 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 | GET | `/v1/health` | 服务身份、版本、实际模块状态；不缓存、不计入限流 |
 | GET | `/v1/time?tz=` | 当前时间（秒/毫秒/ISO/时区/偏移/ISO 周/年内第几天/是否周末）；`no-store` |
 | GET | `/v1/weather?place=&days=&raw=` | 地名解析 + 天气；`days` 1–15 默认 5；缓存 `public, max-age=300` |
-| GET | `/v1/quote?category=&count=&daily=` | 语录；`count` 1–10 默认 1；`category` 可重复或逗号分隔；`public, max-age=60`（`daily=1` 时 600） |
+| GET | `/v1/quote?category=&count=&daily=&tz=` | 语录；`count` 1–10 默认 1；`category` 可重复或逗号分隔；`public, max-age=60`（`daily=1` 时 `private, max-age=600`，并多一个 `daily_uuid`） |
 | GET | `/v1/almanac` | v1 留位，恒 501 `module_disabled` |
+| GET | `/v1/text/base64?mode=&text=` | Base64 编解码；`mode` 默认 `encode`；解码非法 400 |
+| GET | `/v1/text/hash?algo=&text=` | MD5/SHA-1/SHA-256，小写十六进制；`algo` 默认 `sha256` |
+| GET | `/v1/convert/json?text=&indent=` | JSON 格式化/压缩；`indent` 0–8 默认 2，0 即压缩；非法给行列号 |
+| GET | `/v1/time/convert?from=&to=&at=` | 两地时区换算；`at` 为 RFC3339 或 Unix 秒，缺省当前时刻 |
+| GET | `/v1/misc/date-diff?from=&to=&unit=` | 日期差；`unit` 为 `days`/`weeks`/`hours` |
+| GET | `/v1/misc/random?type=&min=&max=&length=&count=` | 随机 int / string / uuid v4；`count` 1–20 |
+| GET | `/v1/image/qrcode?text=&size=&format=` | 二维码 SVG；`size` 128–1024；`text` ≤ 512 字节 |
+| GET | `/v1/district?query=&level=` | 本地行政区划解析；`level` 可过滤层级；认不出 404 |
 | GET | `/v1/openapi.json` | 静态 OpenAPI 3.1 |
 | GET | `/api/v1/time` | 与 `/v1/time` **完全等价**（同一 handler，非 301） |
 | GET | `/api/v1/weather` | 同上 |
 | GET | `/api/v1/quote` | 同上 |
+| GET | `/api/v1/text/base64`、`/api/v1/text/hash` | 同上 |
+| GET | `/api/v1/convert/json`、`/api/v1/time/convert` | 同上 |
+| GET | `/api/v1/misc/date-diff`、`/api/v1/misc/random` | 同上 |
+| GET | `/api/v1/image/qrcode`、`/api/v1/district` | 同上 |
 
 示例：
 
@@ -186,8 +205,87 @@ curl -s '127.0.0.1:9094/api/v1/quote?count=1'
 `/v1/quote` 的返回字段与 CyQuote 完全一致（`value` / `from` / `author` / `category` /
 `source`），老客户端换域名即可。`count=1` 返回对象，`count>1` 返回数组。
 
-限流：每 IP 默认 60 次/分钟（令牌桶，按连接来源 IP，不信任 `X-Forwarded-For`），
-超限 429 + `Retry-After`。`/v1/health` 不计入。
+`daily=1` 是「**每个 IP 每天固定**」：服务端用 `quote.daily_seed_salt` 作 HMAC-SHA256
+密钥，对 `<客户端 IP>|<请求时区的当天日期>` 取前 16 字节生成 `daily_uuid`，再按
+`HMAC(salt, "<daily_uuid>|<排序去重后的分类，逗号连接>") % 池大小` 取句。于是：
+
+- 同一天、同一处网络（同一出口 IP）多次请求，拿到的永远是同一个 `daily_uuid` 与同一句；
+- 换 IP、换日期、或换分类集合都会换句（换分类时 `daily_uuid` 不变）；
+- `daily=1` 的响应因人而异，缓存头是 `private, max-age=600`（不能 `public`，否则中间缓存会串味）；
+- 非 daily 响应**不带** `daily_uuid`，字段仍是原来的 5 个，缓存头仍是 `public, max-age=60`。
+
+日期用的时区可由 `tz` 指定（IANA 名，缺省 `default_tz`），非法时区返回 400。
+服务端**不落库、不存 IP**，`daily_uuid` 只是当场算出来的。这里必须用 HMAC 而不是裸哈希：
+IPv4 只有 43 亿个可能值，`sha256(ip|date)` 可以被离线枚举反推出调用方 IP；带密钥后，
+没有 `daily_seed_salt` 的人无法反推。
+
+### 本地工具接口（第一批）
+
+这 8 个接口**全部是纯本地计算**：不访问任何上游、不写盘、不依赖数据库，参数只用于当次计算。
+`/api/v1/*` 与 `/v1/*` 挂同一个 handler（不是 301），参数、响应与限流桶完全共用。
+除二维码外响应都是 `application/json; charset=utf-8`；错误仍是统一三字段错误体。
+
+| 接口 | 参数 | 说明 |
+| --- | --- | --- |
+| `/v1/text/base64` | `text`（必填，≤8192 字节）、`mode`=`encode`/`decode`（默认 `encode`） | 标准 Base64 编码；解码接受无填充与 URL-safe 变体，非法输入或结果不是 UTF-8 都返回 400 |
+| `/v1/text/hash` | `text`（必填，≤8192 字节）、`algo`=`md5`/`sha1`/`sha256`（默认 `sha256`） | 小写十六进制摘要，算法名大小写不敏感；`sha256("abc") = ba7816bf…f20015ad` |
+| `/v1/convert/json` | `text`（必填，≤8192 字节）、`indent`=0–8（默认 2） | 合法 JSON 按 indent 格式化，`indent=0` 压缩成单行并保留键序；非法只回「第 N 行第 M 列（类别）」，**不回显原文** |
+| `/v1/time/convert` | `from`（默认 `default_tz`）、`to`（必填）、`at`（可选） | `at` 支持 RFC3339 或 Unix 秒，缺省当前时刻；返回两侧的 `iso`/`offset`/`weekday`/`weekday_zh`/`date`/`local_time`，并给 `same_offset` |
+| `/v1/misc/date-diff` | `from`、`to`（必填，`YYYY-MM-DD`）、`unit`=`days`/`weeks`/`hours`（默认 `days`） | 按日历日计算，反向为负；`weeks` 为整天数除以 7 截断，`hours` 为整天数 ×24，并给 `same_day` 与两端星期 |
+| `/v1/misc/random` | `type`=`int`/`string`/`uuid`（默认 `int`）、`min`/`max`（int，默认 1–100 闭区间）、`length`（string，1–128，默认 16）、`count`=1–20 | 字符串为大小写字母+数字，`uuid` 为 v4；`count=1` 返回对象、`count>1` 返回数组，与 quote 一致 |
+| `/v1/image/qrcode` | `text`（必填，≤512 字节）、`size`=128–1024（默认 256）、`format`=`svg` | 返回 `Content-Type: image/svg+xml; charset=utf-8` 与 `Cache-Control: public, max-age=3600`；带 4 模块静默区，可直接用 `<img>` 引用；错误体仍是 JSON |
+| `/v1/district` | `query`（必填，≤128 字）、`level`=`province`/`city`/`district`/`street`（可选） | 只查随二进制发布的 `data/places.jsonc`（五级匹配：精确/拼音/前缀/包含/模糊），返回标准名、层级、上级、`location_key`、经纬度、别名、拼音、首字母；认不出 404，**绝不走上游**；命中缓存一小时 |
+
+示例：
+
+```bash
+curl -s '127.0.0.1:9094/v1/text/base64?mode=decode&text=aGVsbG8%3D'
+curl -s '127.0.0.1:9094/v1/text/hash?text=abc'
+curl -s '127.0.0.1:9094/v1/convert/json?text=%7B%22a%22%3A1%7D&indent=2'
+curl -s '127.0.0.1:9094/v1/time/convert?from=Asia/Shanghai&to=America/New_York&at=2026-10-30T12:00:00%2B08:00'
+curl -s '127.0.0.1:9094/v1/misc/date-diff?from=2026-01-01&to=2026-10-30&unit=days'
+curl -s '127.0.0.1:9094/v1/misc/random?type=uuid&count=2'
+curl -s '127.0.0.1:9094/v1/image/qrcode?text=hello&size=256' -o qr.svg
+curl -s '127.0.0.1:9094/v1/district?query=%E5%8D%97%E5%B2%B8'
+```
+
+这批接口没有 `modules.*` 开关（老接口才有）：它们只依赖二进制里的数据，配置里只需在
+`ratelimit.per_module` 给它们分档。
+
+### 限流（按服务分级）
+
+每个模块**各自一个令牌桶**，桶按「客户端 IP + 模块」分开：`quote` 打满不影响 `time`。
+额度来自 `ratelimit.per_module`，未列出模块落到 `default`，再退到 `per_minute`。
+额度为 `0` 的模块完全不计数（`health`）。
+
+| 模块 | 路径 | 每 IP 每分钟 | 说明 |
+| --- | --- | --- | --- |
+| `time` | `/v1/time`、`/api/v1/time`、`/v1/time/convert`、`/api/v1/time/convert` | 60 | 时钟类客户端会定时打，给最宽；时区换算共用这个桶 |
+| `weather` | `/v1/weather`、`/api/v1/weather` | 20 | 上游有缓存，按地名+天数分键 |
+| `quote` | `/v1/quote`、`/api/v1/quote` | 10 | 最贵、最容易被刷；兼容路径共用同一个桶 |
+| `text` | `/v1/text/base64`、`/v1/text/hash`（含 `/api/v1` 别名） | 30 | 纯本地计算，按 default 档 |
+| `convert` | `/v1/convert/json`（含 `/api/v1` 别名） | 30 | 纯本地计算，按 default 档 |
+| `misc` | `/v1/misc/date-diff`、`/v1/misc/random`（含 `/api/v1` 别名） | 30 | 纯本地计算，按 default 档 |
+| `image` | `/v1/image/qrcode`（含 `/api/v1` 别名） | 30 | SVG 生成比纯文本略重，仍按 default 档 |
+| `district` | `/v1/district`（含 `/api/v1` 别名） | 30 | 只查内存索引，按 default 档 |
+| `health` | `/v1/health` | 0（不计入） | 状态灯要能无限打 |
+| `default` | 其他（如 `/v1/openapi.json`） | 30 | 新模块没配额度时的兜底 |
+
+客户端 IP 的取法（`src/client_ip.rs`）：只有直连对端是回环地址（`127.0.0.0/8`、`::1`）时
+才信任 `X-Forwarded-For`，并只取**最后一跳**——nginx 的 `$proxy_add_x_forwarded_for`
+会把真实对端追加在末尾，客户端伪造的前缀无效；对端不是回环、或头缺失/解析失败时一律用
+`ConnectInfo` 的地址。直接暴露在公网时不看代理头，避免伪造 IP 绕过限流。
+
+超限返回 `429` + `Retry-After: <整数秒>`，且**只返回错误体，不含任何查询数据**：
+
+```json
+{"error":{"code":"rate_limited","message":"超出请求限制","hint":"请 1 分钟后再试"}}
+```
+
+nginx 层（`/www/server/nginx/conf/nginx.conf` 的 http 块）另有一道 `limit_req`：
+`/v1/quote`、`/api/v1/quote` 走 `xishu_quote`（10r/m，burst=3），其余 `/v1/`、`/api/`
+走 `xishu_api`（30r/m，burst=10），落地页走 `xishu_site`（120r/m，burst=40），
+429 用同一段 JSON 错误体。
 
 ### 地名解析
 
@@ -224,7 +322,8 @@ curl -s '127.0.0.1:9094/api/v1/quote?count=1'
 
 - **语录 `data/quotes.jsonc`**：从 CyQuote 拷贝的样例结构（分类 → 语录数组），
   支持 JSONC 注释与尾逗号，空 `value` 的条目加载时会被丢弃。
-  `daily=1` 用「salt + 日期 + 排序去重后的分类」做 FNV-1a 种子，同一天同分类所有人拿到同一句。
+  `daily=1` 用 `daily_seed_salt` 作 HMAC 密钥，按「客户端 IP + 时区日期」生成 `daily_uuid`
+  再据此取句：同一天同一 IP 恒定，不落库也不保存 IP。
 
 ## 边界
 
@@ -238,16 +337,28 @@ curl -s '127.0.0.1:9094/api/v1/quote?count=1'
 ## 测试与验收
 
 ```bash
-cargo test        # 单元 7 + 集成 14，全部离线
+cargo test        # 单元 27 + 集成 28，全部离线
 cargo build --release
 ```
 
 集成测试 `tests/api.rs` 覆盖：地名解析（含 `南岸区/南岸/nanan/na/cq/山城/重庆南岸/长生桥/长河湾/zzzz`）、
-层级优先、归一化（全角/空格/大小写）、认不出 404、上游兜底与内存写回、限流（连打
-`per_minute+1` 次最后一次 429、health 不计入）、兼容路径一致性、天气字段映射与缓存命中、
+层级优先、归一化（全角/空格/大小写）、认不出 404、上游兜底与内存写回、限流（分模块额度：
+quote 第 11 次 429 且响应体只有 `error`、Retry-After 为正整数、quote 打满 time 仍 200、
+换 IP 不受影响、`/api/v1/quote` 与 `/v1/quote` 共用桶、health 永不限流）、兼容路径一致性、
+天气字段映射与缓存命中、
 参数校验、time/almanac/openapi 形状，以及静态落地页（`www/` 存在时 `/` 与 SPA 回落都是
 `text/html` + `no-cache`、`/assets/` 常年缓存、`www/` 缺失时回 JSON 404 且 API 行为不变）。
 落地页用例用 tempdir 自造 base 目录，不依赖仓库里真实的 `www/`。
+
+第一批本地工具各有独立用例：Base64 编解码与非法输入、hash 的已知向量（`abc` 的
+MD5/SHA-1/SHA-256）、JSON 格式化/压缩与行列号错误不回显原文、时区换算双向 ISO/偏移/星期与
+Unix 秒入参、日期差三种单位与负值、随机 int/string/uuid 形状与越界、二维码 SVG 的
+Content-Type/缓存头/512 字节边界，以及行政区划的命中、层级过滤与 404（并断言 mock 上游 0 次调用）。
+另有限流用例逐条覆盖 8 个新接口的 429 与模块归属，以及 OpenAPI 的 tag 分组、中文标题/说明/
+参数/字段说明（兼容路径与主接口标题一致并注明等价）。`daily=1` 另有用例验证：同 IP 同日
+两次的 `daily_uuid` 与整句一致、换 IP 必换 uuid、`count>1` 共用同一 uuid、非 daily 不带该
+字段且仍是 5 个字段；单元测试用独立算出的 HMAC 向量锁定 uuid 与取句下标，并验证换日期、
+换 IP、换 salt 都会变。
 
 冒烟（需先起服务）：
 

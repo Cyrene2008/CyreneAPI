@@ -141,6 +141,9 @@ expect_jq '每条含 value/from/author/category/source' \
 expect_jq 'source = CyreneAPI' '[.[].source] | all(. == "CyreneAPI")'
 expect_jq 'value 非空' '[.[].value | length > 0] | all'
 if [ "$CACHE" = "public, max-age=60" ]; then ok 'Cache-Control = public, max-age=60'; else bad "Cache-Control 期望 public, max-age=60，实际 ${CACHE:-<空>}"; fi
+# 分类不硬编码：从响应里取第一个分类，语录数据换分类集合后脚本仍然可用。
+CATEGORY="$(printf '%s' "$BODY" | jq -r '.[0].category[0] // empty')"
+if [ -n "$CATEGORY" ]; then ok "取到分类：$CATEGORY"; else bad '响应里没有 category，后续 daily 用例无法选分类'; fi
 
 # ---------------------------------------------------------------- 6. 兼容路径
 section '6. GET /api/v1/quote?count=1'
@@ -152,17 +155,18 @@ expect_jq '字段与 CyQuote 一致（5 个）' \
   '(. | keys) == ["author","category","from","source","value"]'
 expect_jq 'source = CyreneAPI' '.source == "CyreneAPI"'
 
-# /api/v1/quote 与 /v1/quote（daily=1 确定性出句）正文一致
-req '/v1/quote' --data-urlencode 'count=1' --data-urlencode 'daily=1' --data-urlencode 'category=励志'
+# /api/v1/quote 与 /v1/quote（daily=1 按 IP 每日固定）正文一致
+req '/v1/quote' --data-urlencode 'count=1' --data-urlencode 'daily=1' --data-urlencode "category=$CATEGORY"
 V1_BODY="$BODY"
 V1_STATUS="$STATUS"
-req '/api/v1/quote' --data-urlencode 'count=1' --data-urlencode 'daily=1' --data-urlencode 'category=励志'
+req '/api/v1/quote' --data-urlencode 'count=1' --data-urlencode 'daily=1' --data-urlencode "category=$CATEGORY"
 if [ "$V1_STATUS" = "200" ] && [ "$STATUS" = "200" ] && [ "$V1_BODY" = "$BODY" ]; then
   ok '/api/v1/quote 与 /v1/quote 的 daily=1 响应完全一致'
 else
   bad "/api/v1/quote 与 /v1/quote 不一致（$V1_STATUS vs $STATUS）"
 fi
-if [ "$CACHE" = "public, max-age=600" ]; then ok 'daily=1 Cache-Control = public, max-age=600'; else bad "daily=1 Cache-Control 期望 public, max-age=600，实际 ${CACHE:-<空>}"; fi
+if [ "$CACHE" = "private, max-age=600" ]; then ok 'daily=1 Cache-Control = private, max-age=600'; else bad "daily=1 Cache-Control 期望 private, max-age=600，实际 ${CACHE:-<空>}"; fi
+expect_jq 'daily=1 带 36 字符的 daily_uuid' '.daily_uuid | type == "string" and length == 36'
 
 # ---------------------------------------------------------------- 7. almanac
 section '7. GET /v1/almanac'

@@ -1,13 +1,19 @@
-use std::{net::{IpAddr, Ipv4Addr, SocketAddr}, sync::Arc};
+use std::{net::SocketAddr, sync::Arc};
 
 use axum::{extract::{ConnectInfo, Request, State}, http::{header, HeaderValue, StatusCode},
     middleware::{self, Next}, response::{IntoResponse, Response}, routing::get, Router};
 
 use crate::{error::ApiError, state::AppState, web};
 
+pub mod convert;
+pub mod district;
 pub mod health;
+pub mod image;
+pub mod misc;
 pub mod quote;
+pub mod text;
 pub mod time;
+pub mod time_convert;
 pub mod weather;
 
 pub fn app(state: Arc<AppState>) -> Router {
@@ -18,10 +24,27 @@ pub fn app(state: Arc<AppState>) -> Router {
         .route("/v1/quote", get(quote::get))
         .route("/v1/almanac", get(almanac))
         .route("/v1/openapi.json", get(openapi))
+        // 第一批本地工具：纯计算，无上游。
+        .route("/v1/text/base64", get(text::base64))
+        .route("/v1/text/hash", get(text::hash))
+        .route("/v1/convert/json", get(convert::json))
+        .route("/v1/time/convert", get(time_convert::convert))
+        .route("/v1/misc/date-diff", get(misc::date_diff))
+        .route("/v1/misc/random", get(misc::random))
+        .route("/v1/image/qrcode", get(image::qrcode))
+        .route("/v1/district", get(district::get))
         // 挂相同 handler，而非重定向；查询参数和响应逻辑完全共用。
         .route("/api/v1/time", get(time::get))
         .route("/api/v1/weather", get(weather::get))
         .route("/api/v1/quote", get(quote::get))
+        .route("/api/v1/text/base64", get(text::base64))
+        .route("/api/v1/text/hash", get(text::hash))
+        .route("/api/v1/convert/json", get(convert::json))
+        .route("/api/v1/time/convert", get(time_convert::convert))
+        .route("/api/v1/misc/date-diff", get(misc::date_diff))
+        .route("/api/v1/misc/random", get(misc::random))
+        .route("/api/v1/image/qrcode", get(image::qrcode))
+        .route("/api/v1/district", get(district::get))
         // /v1 与 /api/v1 下的未知路径仍然只给统一 JSON 错误体，不落到落地页。
         .route("/v1/{*rest}", get(not_found))
         .route("/api/v1/{*rest}", get(not_found))
@@ -56,22 +79,37 @@ fn module_for(path: &str) -> &'static str {
         "/v1/quote" | "/api/v1/quote" => "quote",
         "/v1/almanac" => "almanac",
         "/v1/openapi.json" => "openapi",
+        // 本地工具按工具类别分桶；/api/v1 兼容路径与 /v1 共用同一个桶。
+        "/v1/text/base64" | "/api/v1/text/base64" | "/v1/text/hash" | "/api/v1/text/hash" => "text",
+        "/v1/convert/json" | "/api/v1/convert/json" => "convert",
+        "/v1/time/convert" | "/api/v1/time/convert" => "time",
+        "/v1/misc/date-diff" | "/api/v1/misc/date-diff" | "/v1/misc/random" | "/api/v1/misc/random" => "misc",
+        "/v1/image/qrcode" | "/api/v1/image/qrcode" => "image",
+        "/v1/district" | "/api/v1/district" => "district",
         _ => "unknown",
     }
 }
 
-async fn common(State(state): State<Arc<AppState>>, request: Request, next: Next) -> Response {
+async fn common(State(state): State<Arc<AppState>>, mut request: Request, next: Next) -> Response {
     let module = module_for(request.uri().path());
-    let ip = request.extensions().get::<ConnectInfo<SocketAddr>>()
-        .map(|address| address.0.ip()).unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
-    let limited = if module == "health" { Ok(()) } else { state.ratelimit.check(ip) };
+    // 经 nginx 反代时直连对端恒为 127.0.0.1，必须取真实客户端 IP 才能按 IP 分桶。
+    let peer = request.extensions().get::<ConnectInfo<SocketAddr>>().map(|address| address.0);
+    let ip = crate::client_ip::resolve(peer, request.headers());
+    // 同一个解析结果留给 handler（quote 的逐日 uuid 要按 IP 计算），避免两处口径不一致。
+    request.extensions_mut().insert(crate::client_ip::ClientIp(ip));
+    let limited = state.ratelimit.check(ip, module);
     let mut response = match limited {
         Ok(()) => next.run(request).await,
         Err(error) => error.into_response(),
     };
     let success = response.status().is_success();
     let headers = response.headers_mut();
-    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json; charset=utf-8"));
+    // 只有 JSON（或没设类型）的响应才补 charset；二维码等自带 image/svg+xml 不被改写。
+    let is_json = headers.get(header::CONTENT_TYPE)
+        .is_none_or(|value| value == "application/json");
+    if is_json {
+        headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json; charset=utf-8"));
+    }
     headers.insert("X-Xishu-Module", HeaderValue::from_static(module));
     if !success || !headers.contains_key(header::CACHE_CONTROL) {
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -127,5 +165,14 @@ impl Params {
         categories.sort();
         categories.dedup();
         categories
+    }
+}
+
+/// 文本类参数统一上限：按 UTF-8 字节数算，避免多字节字符把体积算少。
+pub fn check_bytes(value: &str, max: usize, hint: &'static str) -> Result<(), ApiError> {
+    if value.len() > max {
+        Err(ApiError::BadRequest("参数过长", hint))
+    } else {
+        Ok(())
     }
 }

@@ -40,6 +40,8 @@ fn test_config() -> Config {
     let mut config = Config::default();
     // 单测默认关限流，只有限流用例自行打开。
     config.ratelimit.enabled = false;
+    // 清掉默认的分模块限额，让 per_minute 当统一兜底；限流用例自己按需插入。
+    config.ratelimit.per_module.clear();
     config
 }
 
@@ -72,11 +74,14 @@ fn state_with(search: Arc<dyn PlaceSearch>, config: Config) -> Arc<AppState> {
 }
 
 /// 监听随机端口并把 app 挂上去，返回 base URL。
+/// 带 ConnectInfo：限流用例靠「回环直连 + 伪造 X-Forwarded-For」模拟不同客户端。
 async fn serve(router: Router) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr: SocketAddr = listener.local_addr().unwrap();
     tokio::spawn(async move {
-        axum::serve(listener, router).await.unwrap();
+        axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>())
+            .await
+            .unwrap();
     });
     format!("http://{addr}")
 }
@@ -249,6 +254,20 @@ async fn upstream_search_is_used_once_and_written_back_to_memory() {
 
 // ---------------------------------------------------------------- (d) 限流
 
+/// 模拟「经回环反代进来、真实客户端写在 XFF 最后一跳」的请求。
+async fn get_as(url: &str, forwarded_for: &str) -> (reqwest::StatusCode, Value, reqwest::header::HeaderMap) {
+    let response = client()
+        .get(url)
+        .header("x-forwarded-for", forwarded_for)
+        .send()
+        .await
+        .expect("本地服务应能连上");
+    let status = response.status();
+    let headers = response.headers().clone();
+    let body: Value = response.json().await.expect("响应应是 JSON");
+    (status, body, headers)
+}
+
 #[tokio::test]
 async fn rate_limit_trips_on_the_extra_request() {
     let mut config = test_config();
@@ -269,21 +288,92 @@ async fn rate_limit_trips_on_the_extra_request() {
 }
 
 #[tokio::test]
-async fn health_does_not_consume_rate_limit() {
+async fn rate_limit_is_per_module_and_never_leaks_data() {
     let mut config = test_config();
     config.ratelimit.enabled = true;
-    config.ratelimit.per_minute = 2;
+    config.ratelimit.per_minute = 30;
+    config.ratelimit.per_module = [
+        ("default".to_string(), 30u32),
+        ("time".to_string(), 60),
+        ("weather".to_string(), 20),
+        ("quote".to_string(), 10),
+        ("health".to_string(), 0),
+    ]
+    .into_iter()
+    .collect();
+    let url = serve(app(state_with(MockSearch::new(None), config))).await;
+    let me = "198.51.100.23";
+
+    // quote：10 次通过，第 11 次 429。
+    for index in 1..=10 {
+        let (status, body, _) = get_as(&format!("{url}/v1/quote?count=1"), me).await;
+        assert_eq!(status, reqwest::StatusCode::OK, "第 {index} 次 quote 应通过：{body}");
+        assert!(body["value"].is_string());
+    }
+    let (status, body, headers) = get_as(&format!("{url}/v1/quote?count=1"), me).await;
+    assert_eq!(status, reqwest::StatusCode::TOO_MANY_REQUESTS, "第 11 次 quote 应被限流");
+    // 只有错误体：连一个语录字段都不能带。
+    let error = body.as_object().expect("429 应是 JSON 对象");
+    assert_eq!(error.len(), 1, "429 只应有 error 字段：{body}");
+    assert!(error.contains_key("error"));
+    assert_eq!(body["error"]["code"], "rate_limited");
+    assert_eq!(body["error"]["message"], "超出请求限制");
+    assert_eq!(body["error"]["hint"], "请 1 分钟后再试");
+    assert!(body.get("value").is_none() && body.get("from").is_none());
+    assert_eq!(headers["x-xishu-module"], "quote");
+    assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+    let retry_after: u64 = headers[header::RETRY_AFTER]
+        .to_str()
+        .expect("Retry-After 应是 ASCII")
+        .parse()
+        .expect("Retry-After 应是整数秒");
+    assert!(retry_after >= 1, "Retry-After 应为正整数，实际 {retry_after}");
+
+    // quote 打满后 time 不受影响（各自一个桶）。
+    for index in 1..=3 {
+        let (status, body, _) = get_as(&format!("{url}/v1/time?tz=Asia/Shanghai"), me).await;
+        assert_eq!(status, reqwest::StatusCode::OK, "quote 限流不应影响 time（第 {index} 次）：{body}");
+        assert_eq!(body["utc_offset_seconds"], 28800);
+    }
+
+    // 换一个来源 IP：自己的桶是满额度。
+    let (status, body, _) = get_as(&format!("{url}/v1/quote?count=1"), "203.0.113.77").await;
+    assert_eq!(status, reqwest::StatusCode::OK, "另一个 IP 不应被本机桶拖累：{body}");
+}
+
+#[tokio::test]
+async fn health_is_never_rate_limited() {
+    let mut config = test_config();
+    config.ratelimit.enabled = true;
+    config.ratelimit.per_minute = 1;
+    config.ratelimit.per_module.insert("health".to_string(), 0);
     let url = serve(app(state_with(MockSearch::new(None), config))).await;
 
-    for _ in 0..10 {
+    for _ in 0..30 {
         let (status, body, _) = get_json(&format!("{url}/v1/health")).await;
         assert_eq!(status, reqwest::StatusCode::OK);
         assert_eq!(body["name_en"], "CyreneAPI");
     }
-    // health 没吃掉额度：time 仍可用满 2 次。
-    assert_eq!(get_json(&format!("{url}/v1/time")).await.0, reqwest::StatusCode::OK);
+    // health 没吃掉额度：time 仍可用满 1 次。
     assert_eq!(get_json(&format!("{url}/v1/time")).await.0, reqwest::StatusCode::OK);
     assert_eq!(get_json(&format!("{url}/v1/time")).await.0, reqwest::StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[tokio::test]
+async fn compat_path_shares_the_quote_bucket() {
+    let mut config = test_config();
+    config.ratelimit.enabled = true;
+    config.ratelimit.per_minute = 30;
+    config.ratelimit.per_module.insert("quote".to_string(), 2);
+    let url = serve(app(state_with(MockSearch::new(None), config))).await;
+    let me = "198.51.100.9";
+
+    assert_eq!(get_as(&format!("{url}/v1/quote?count=1"), me).await.0, reqwest::StatusCode::OK);
+    assert_eq!(get_as(&format!("{url}/api/v1/quote?count=1"), me).await.0, reqwest::StatusCode::OK);
+    // 两条路径共用同一个桶：换到兼容路径也不能绕过。
+    let (status, body, _) = get_as(&format!("{url}/api/v1/quote?count=1"), me).await;
+    assert_eq!(status, reqwest::StatusCode::TOO_MANY_REQUESTS, "/api/v1/quote 不能变成绕过限流的后门");
+    assert_eq!(body["error"]["code"], "rate_limited");
 }
 
 // ---------------------------------------------------------------- 静态落地页
@@ -405,11 +495,16 @@ async fn api_stays_untouched_with_or_without_landing_page() {
 
 #[tokio::test]
 async fn compat_quote_path_matches_v1() {
-    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let state = state_with(MockSearch::new(None), test_config());
+    // 分类不硬编码：语录数据换成别的分类集合时，用例自动跟随数据里的前两个分类。
+    let categories: Vec<String> = state.quotes.keys().take(2).cloned().collect();
+    assert!(categories.len() >= 2, "测试数据应至少有两个分类，实际 {categories:?}");
+    let url = serve(app(state)).await;
+    let single = q(&[("count", "1"), ("daily", "1"), ("category", categories[0].as_str())]);
 
     // daily=1 同一天同一分类确定性出句，可直接比对正文。
-    let (status_v1, v1, _) = get_json(&format!("{url}/v1/quote?count=1&daily=1&category=励志")).await;
-    let (status_compat, compat, headers) = get_json(&format!("{url}/api/v1/quote?count=1&daily=1&category=励志")).await;
+    let (status_v1, v1, _) = get_json(&format!("{url}/v1/quote?{single}")).await;
+    let (status_compat, compat, headers) = get_json(&format!("{url}/api/v1/quote?{single}")).await;
     assert_eq!(status_v1, reqwest::StatusCode::OK);
     assert_eq!(status_compat, reqwest::StatusCode::OK);
     assert_eq!(v1, compat, "兼容路径必须与 /v1/quote 完全一致（不是跳转）");
@@ -435,8 +530,11 @@ async fn compat_quote_path_matches_v1() {
     }
 
     // 重复与逗号分隔的 category 等价。
-    let (status, repeated, _) = get_json(&format!("{url}/v1/quote?category=励志&category=温柔&count=1&daily=1")).await;
-    let (status2, comma, _) = get_json(&format!("{url}/v1/quote?category=励志,温柔&count=1&daily=1")).await;
+    let repeated_query = q(&[("category", categories[0].as_str()), ("category", categories[1].as_str()), ("count", "1"), ("daily", "1")]);
+    let comma_category = format!("{},{}", categories[0], categories[1]);
+    let comma_query = q(&[("category", comma_category.as_str()), ("count", "1"), ("daily", "1")]);
+    let (status, repeated, _) = get_json(&format!("{url}/v1/quote?{repeated_query}")).await;
+    let (status2, comma, _) = get_json(&format!("{url}/v1/quote?{comma_query}")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
     assert_eq!(status2, reqwest::StatusCode::OK);
     assert_eq!(repeated, comma);
@@ -445,6 +543,61 @@ async fn compat_quote_path_matches_v1() {
     let (status, body, _) = get_json(&format!("{url}/v1/quote?category=不存在")).await;
     assert_eq!(status, reqwest::StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "not_found");
+}
+
+#[tokio::test]
+async fn daily_quote_is_per_ip_and_carries_daily_uuid() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let me = "198.51.100.71";
+    let path = "/v1/quote?count=1&daily=1";
+
+    let (status, first, headers) = get_as(&format!("{url}{path}"), me).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    // 因人而异的内容只能私有缓存，不能 public。
+    assert_eq!(headers[header::CACHE_CONTROL], "private, max-age=600");
+    let uuid = first["daily_uuid"].as_str().expect("daily=1 必须带 daily_uuid");
+    assert_eq!(uuid.len(), 36, "daily_uuid 应是 UUID 文本：{uuid}");
+    let groups: Vec<&str> = uuid.split('-').collect();
+    assert_eq!(groups.iter().map(|group| group.len()).collect::<Vec<_>>(), vec![8, 4, 4, 4, 12]);
+    assert!(uuid.chars().filter(|ch| *ch != '-').all(|ch| ch.is_ascii_hexdigit()));
+
+    // (a) 同 IP 同日两次：uuid 与整句完全一致。
+    let (status, second, _) = get_as(&format!("{url}{path}"), me).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(second, first, "同 IP 同日必须拿到同一个 uuid 与同一句");
+    assert_eq!(second["value"], first["value"]);
+
+    // (b) 换 IP：uuid 必须换（句子池小，可能撞同一句，但 uuid 不会）。
+    let (status, other, _) = get_as(&format!("{url}{path}"), "203.0.113.72").await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_ne!(other["daily_uuid"], first["daily_uuid"], "不同 IP 的 daily_uuid 必须不同");
+
+    // count>1 时同一个 uuid，数组形状不变。
+    let (status, many, headers) = get_as(&format!("{url}/v1/quote?count=2&daily=1"), me).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(headers[header::CACHE_CONTROL], "private, max-age=600");
+    let items = many.as_array().expect("count>1 应是数组");
+    assert_eq!(items.len(), 2);
+    for item in items {
+        assert_eq!(item["daily_uuid"], uuid);
+    }
+
+    // 兼容路径同参数同 IP 与 /v1 完全一致。
+    let (status, compat, _) = get_as(&format!("{url}/api/v1/quote?count=1&daily=1"), me).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(compat, first, "/api/v1/quote daily=1 应与 /v1/quote 完全一致");
+
+    // (d) 非 daily 不带 daily_uuid，仍是 CyQuote 的 5 个字段。
+    let (status, plain, headers) = get_as(&format!("{url}/v1/quote?count=1"), me).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert!(plain.get("daily_uuid").is_none(), "非 daily 不应出现 daily_uuid");
+    assert_eq!(plain.as_object().unwrap().len(), 5);
+    assert_eq!(headers[header::CACHE_CONTROL], "public, max-age=60");
+
+    // daily 的日期时区非法 → 400。
+    let (status, body, _) = get_as(&format!("{url}/v1/quote?daily=1&tz=Mars/Base"), me).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"]["code"], "bad_request");
 }
 
 // ---------------------------------------------------------------- (f) 天气
@@ -579,5 +732,557 @@ async fn time_almanac_and_openapi_shapes() {
     assert_eq!(spec["openapi"], "3.1.0");
     for path in ["/v1/health", "/v1/time", "/v1/weather", "/v1/quote", "/v1/almanac", "/api/v1/quote"] {
         assert!(spec["paths"].get(path).is_some(), "OpenAPI 缺少 {path}");
+    }
+}
+
+// ---------------------------------------------------------------- 第一批本地工具
+
+/// 统一拼 query，避免手写百分号转义出错（中文、JSON 都能直接传）。
+fn q(pairs: &[(&str, &str)]) -> String {
+    url::form_urlencoded::Serializer::new(String::new()).extend_pairs(pairs).finish()
+}
+
+/// 原样取字节：二维码是 SVG，不能走 `get_json`。
+async fn get_bytes(url: &str) -> (reqwest::StatusCode, reqwest::header::HeaderMap, Vec<u8>) {
+    let response = client().get(url).send().await.expect("本地服务应能连上");
+    let status = response.status();
+    let headers = response.headers().clone();
+    let body = response.bytes().await.expect("读取响应体").to_vec();
+    (status, headers, body)
+}
+
+/// `/v1` 与 `/api/v1` 必须由同一个 handler 直接应答：状态码与正文完全一致。
+async fn assert_compat(url: &str, path: &str) -> Value {
+    let (status_v1, v1, _) = get_json(&format!("{url}/v1{path}")).await;
+    let (status_compat, compat, headers) = get_json(&format!("{url}/api/v1{path}")).await;
+    assert_eq!(status_v1, reqwest::StatusCode::OK, "/v1{path}");
+    assert_eq!(status_compat, reqwest::StatusCode::OK, "/api/v1{path}");
+    assert_eq!(v1, compat, "兼容路径正文必须与 /v1 完全一致：{path}");
+    assert_eq!(headers[header::CONTENT_TYPE], "application/json; charset=utf-8");
+    v1
+}
+
+/// 随机类接口不能逐字比对正文，只比对状态码、形状与公共字段。
+async fn assert_compat_shape(url: &str, path: &str) -> Value {
+    let (status_v1, v1, _) = get_json(&format!("{url}/v1{path}")).await;
+    let (status_compat, compat, _) = get_json(&format!("{url}/api/v1{path}")).await;
+    assert_eq!(status_v1, reqwest::StatusCode::OK, "/v1{path}");
+    assert_eq!(status_compat, reqwest::StatusCode::OK, "/api/v1{path}");
+    assert_eq!(v1.is_array(), compat.is_array(), "兼容路径的 JSON 形状必须一致：{path}");
+    match (&v1, &compat) {
+        (Value::Object(a), Value::Object(b)) => {
+            let mut left: Vec<&String> = a.keys().collect();
+            let mut right: Vec<&String> = b.keys().collect();
+            left.sort();
+            right.sort();
+            assert_eq!(left, right, "对象字段集必须一致：{path}");
+            assert_eq!(a.get("type"), b.get("type"), "随机类型必须一致：{path}");
+        }
+        (Value::Array(a), Value::Array(b)) => assert_eq!(a.len(), b.len(), "数组长度必须一致：{path}"),
+        _ => {}
+    }
+    v1
+}
+
+async fn status_as(url: &str, forwarded_for: &str) -> reqwest::StatusCode {
+    client()
+        .get(url)
+        .header("x-forwarded-for", forwarded_for)
+        .send()
+        .await
+        .expect("本地服务应能连上")
+        .status()
+}
+
+#[tokio::test]
+async fn base64_tool_round_trips_and_rejects_invalid_input() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let path = format!("/text/base64?{}", q(&[("mode", "encode"), ("text", "hello")]));
+    let body = assert_compat(&url, &path).await;
+    assert_eq!(body["mode"], "encode");
+    assert_eq!(body["text"], "aGVsbG8=");
+    assert_eq!(body["input_bytes"], 5);
+    assert_eq!(body["output_bytes"], 8);
+
+    // 中文按 UTF-8 编码；解码回到原文。
+    let encoded = assert_compat(&url, &format!("/text/base64?{}", q(&[("text", "你好")]))).await;
+    assert_eq!(encoded["text"], "5L2g5aW9");
+    let decoded = assert_compat(&url, &format!("/text/base64?{}", q(&[("mode", "decode"), ("text", "5L2g5aW9")]))).await;
+    assert_eq!(decoded["mode"], "decode");
+    assert_eq!(decoded["text"], "你好");
+    assert_eq!(decoded["input_bytes"], 8);
+    assert_eq!(decoded["output_bytes"], 6);
+
+    // 无填充的常见写法也接受。
+    let unpadded = assert_compat(&url, &format!("/text/base64?{}", q(&[("mode", "decode"), ("text", "aGVsbG8")]))).await;
+    assert_eq!(unpadded["text"], "hello");
+
+    for (query, module) in [
+        (q(&[("mode", "decode"), ("text", "@@@@")]), "text"),
+        (q(&[("mode", "rotate")]), "text"),
+        (String::new(), "text"),
+    ] {
+        let (status, body, headers) = get_json(&format!("{url}/v1/text/base64?{query}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "query={query:?}");
+        assert_eq!(body["error"]["code"], "bad_request");
+        assert_eq!(headers["x-xishu-module"], module);
+        assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+    }
+}
+
+#[tokio::test]
+async fn hash_tool_matches_known_vectors() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+
+    // 缺省 sha256，已知向量来自 FIPS 180-4 / RFC 1321。
+    let body = assert_compat(&url, &format!("/text/hash?{}", q(&[("text", "abc")]))).await;
+    assert_eq!(body["algo"], "sha256");
+    assert_eq!(body["hex"], "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    assert_eq!(body["input_bytes"], 3);
+
+    let cases = [
+        ("md5", "900150983cd24fb0d6963f7d28e17f72"),
+        ("sha1", "a9993e364706816aba3e25717850c26c9cd0d89d"),
+        ("sha256", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+    ];
+    for (algo, expected) in cases {
+        let body = assert_compat(&url, &format!("/text/hash?{}", q(&[("algo", algo), ("text", "abc")]))).await;
+        assert_eq!(body["algo"], algo);
+        assert_eq!(body["hex"], expected, "{algo}(\"abc\")");
+    }
+
+    // 算法名大小写不敏感；未知算法 400。
+    let upper = assert_compat(&url, &format!("/text/hash?{}", q(&[("algo", "SHA256"), ("text", "abc")]))).await;
+    assert_eq!(upper["algo"], "sha256");
+    for query in [q(&[("algo", "crc32"), ("text", "abc")]), q(&[("algo", "sha256")])] {
+        let (status, body, _) = get_json(&format!("{url}/v1/text/hash?{query}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "query={query:?}");
+        assert_eq!(body["error"]["code"], "bad_request");
+    }
+}
+
+#[tokio::test]
+async fn json_convert_formats_and_reports_line_column() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let source = r#"{"b":1,"a":[2,3],"中文":"值"}"#;
+
+    // 默认 indent=2，且保留键序。
+    let body = assert_compat(&url, &format!("/convert/json?{}", q(&[("text", source)]))).await;
+    assert_eq!(body["indent"], 2);
+    assert_eq!(body["json"], "{\n  \"b\": 1,\n  \"a\": [\n    2,\n    3\n  ],\n  \"中文\": \"值\"\n}");
+    assert_eq!(body["input_bytes"], source.len());
+    assert_eq!(body["output_bytes"], body["json"].as_str().unwrap().len());
+
+    // indent=0 压缩成单行；indent=4 四空格。
+    let compact = assert_compat(&url, &format!("/convert/json?{}", q(&[("text", source), ("indent", "0")]))).await;
+    assert_eq!(compact["json"], source);
+    let four = assert_compat(&url, &format!("/convert/json?{}", q(&[("text", "{\"a\":1}"), ("indent", "4")]))).await;
+    assert_eq!(four["json"], "{\n    \"a\": 1\n}");
+
+    // 非法 JSON：400 + 行列号，且绝不回显原文。
+    let bad = r#"{"a":}"#;
+    let (status, body, headers) = get_json(&format!("{url}/v1/convert/json?{}", q(&[("text", bad)]))).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"]["code"], "bad_request");
+    let message = body["error"]["message"].as_str().unwrap();
+    assert!(message.contains("第 1 行"), "错误信息应带行号：{message}");
+    assert!(message.contains("列"), "错误信息应带列号：{message}");
+    assert!(!message.contains(bad), "错误信息不得回显原文：{message}");
+    assert_eq!(headers["x-xishu-module"], "convert");
+
+    // 多行错误定位到第二行。
+    let multiline = "{\n  \"a\": 1,\n}";
+    let (status, body, _) = get_json(&format!("{url}/v1/convert/json?{}", q(&[("text", multiline)]))).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+    assert!(body["error"]["message"].as_str().unwrap().contains("第 3 行"));
+
+    for query in [q(&[("text", "{}"), ("indent", "9")]), String::new()] {
+        let (status, body, _) = get_json(&format!("{url}/v1/convert/json?{query}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "query={query:?}");
+        assert_eq!(body["error"]["code"], "bad_request");
+    }
+}
+
+#[tokio::test]
+async fn time_convert_reports_both_sides() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let query = q(&[("from", "Asia/Shanghai"), ("to", "America/New_York"), ("at", "2026-10-30T12:00:00+08:00")]);
+    let body = assert_compat(&url, &format!("/time/convert?{query}")).await;
+
+    assert_eq!(body["timestamp"], 1793332800);
+    assert_eq!(body["from"]["timezone"], "Asia/Shanghai");
+    assert_eq!(body["from"]["iso"], "2026-10-30T12:00:00+08:00");
+    assert_eq!(body["from"]["offset"], "+08:00");
+    assert_eq!(body["from"]["utc_offset_seconds"], 28800);
+    assert_eq!(body["from"]["weekday"], "Friday");
+    assert_eq!(body["from"]["weekday_zh"], "星期五");
+    assert_eq!(body["from"]["date"], "2026-10-30");
+    assert_eq!(body["from"]["local_time"], "12:00:00");
+    // 纽约仍在夏令时（EDT，-04:00）。
+    assert_eq!(body["to"]["iso"], "2026-10-30T00:00:00-04:00");
+    assert_eq!(body["to"]["offset"], "-04:00");
+    assert_eq!(body["to"]["utc_offset_seconds"], -14400);
+    assert_eq!(body["to"]["local_time"], "00:00:00");
+    assert_eq!(body["same_offset"], false);
+
+    // Unix 秒与 RFC3339 指向同一时刻。
+    let epoch = assert_compat(&url, &format!("/time/convert?{}", q(&[("from", "UTC"), ("to", "Asia/Tokyo"), ("at", "1793332800")]))).await;
+    assert_eq!(epoch["timestamp"], 1793332800);
+    assert_eq!(epoch["from"]["iso"], "2026-10-30T04:00:00+00:00");
+    assert_eq!(epoch["to"]["iso"], "2026-10-30T13:00:00+09:00");
+    assert_eq!(epoch["to"]["weekday_zh"], "星期五");
+
+    // 缺省 at 用当前时刻；缺省 from 用服务端 default_tz。
+    let now = assert_compat(&url, &format!("/time/convert?{}", q(&[("to", "UTC")]))).await;
+    assert!(now["timestamp"].as_i64().unwrap() > 0);
+    assert_eq!(now["from"]["timezone"], "Asia/Shanghai");
+
+    for query in [
+        q(&[("from", "Mars/Base"), ("to", "UTC")]),
+        q(&[("from", "Asia/Shanghai")]),
+        q(&[("from", "Asia/Shanghai"), ("to", "America/New_York"), ("at", "昨天")]),
+    ] {
+        let (status, body, _) = get_json(&format!("{url}/v1/time/convert?{query}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "query={query:?}");
+        assert_eq!(body["error"]["code"], "bad_request");
+    }
+}
+
+#[tokio::test]
+async fn date_diff_supports_days_weeks_hours() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let base = [("from", "2026-01-01"), ("to", "2026-10-30")];
+
+    let days = assert_compat(&url, &format!("/misc/date-diff?{}", q(&base))).await;
+    assert_eq!(days["unit"], "days");
+    assert_eq!(days["value"], 302);
+    assert_eq!(days["days"], 302);
+    assert_eq!(days["same_day"], false);
+    assert_eq!(days["weekday_from"], "Thursday");
+    assert_eq!(days["weekday_to"], "Friday");
+
+    let weeks = assert_compat(&url, &format!("/misc/date-diff?{}", q(&[("from", "2026-01-01"), ("to", "2026-10-30"), ("unit", "weeks")]))).await;
+    assert_eq!(weeks["unit"], "weeks");
+    assert_eq!(weeks["value"], 43);
+    assert_eq!(weeks["days"], 302);
+
+    let hours = assert_compat(&url, &format!("/misc/date-diff?{}", q(&[("from", "2026-01-01"), ("to", "2026-10-30"), ("unit", "hours")]))).await;
+    assert_eq!(hours["unit"], "hours");
+    assert_eq!(hours["value"], 7248);
+
+    // 反向为负；同日为 0。
+    let reversed = assert_compat(&url, &format!("/misc/date-diff?{}", q(&[("from", "2026-10-30"), ("to", "2026-01-01")]))).await;
+    assert_eq!(reversed["value"], -302);
+    assert_eq!(reversed["same_day"], false);
+    let same = assert_compat(&url, &format!("/misc/date-diff?{}", q(&[("from", "2026-10-30"), ("to", "2026-10-30")]))).await;
+    assert_eq!(same["value"], 0);
+    assert_eq!(same["same_day"], true);
+
+    for query in [
+        q(&[("from", "2026-01-01"), ("to", "2026-1-32")]),
+        q(&[("from", "2026/01/01"), ("to", "2026-10-30")]),
+        q(&[("from", "2026-01-01")]),
+        q(&[("from", "2026-01-01"), ("to", "2026-10-30"), ("unit", "minutes")]),
+    ] {
+        let (status, body, _) = get_json(&format!("{url}/v1/misc/date-diff?{query}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "query={query:?}");
+        assert_eq!(body["error"]["code"], "bad_request");
+    }
+}
+
+#[tokio::test]
+async fn random_tool_covers_int_string_uuid() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+
+    // 缺省 int 1..100，count=1 返回对象。
+    let body = assert_compat_shape(&url, "/misc/random").await;
+    assert_eq!(body["type"], "int");
+    let value = body["value"].as_i64().unwrap();
+    assert!((1..=100).contains(&value), "默认区间应是 1..=100，实际 {value}");
+
+    // 闭区间边界可相等。
+    let fixed = assert_compat(&url, &format!("/misc/random?{}", q(&[("type", "int"), ("min", "7"), ("max", "7")]))).await;
+    assert_eq!(fixed["value"], 7);
+    let negative = assert_compat(&url, &format!("/misc/random?{}", q(&[("type", "int"), ("min", "-5"), ("max", "-5")]))).await;
+    assert_eq!(negative["value"], -5);
+
+    // 字符串默认长度 16；指定长度时按长度出，字符集是字母+数字。
+    let text = assert_compat_shape(&url, &format!("/misc/random?{}", q(&[("type", "string")]))).await;
+    assert_eq!(text["type"], "string");
+    assert_eq!(text["value"].as_str().unwrap().chars().count(), 16);
+    let long = assert_compat_shape(&url, &format!("/misc/random?{}", q(&[("type", "string"), ("length", "24")]))).await;
+    let value = long["value"].as_str().unwrap();
+    assert_eq!(value.chars().count(), 24);
+    assert!(value.chars().all(|ch| ch.is_ascii_alphanumeric()), "只应出现字母和数字：{value}");
+
+    // UUID v4 形状：8-4-4-4-12，版本位 4，变体位 8/9/a/b。
+    let uuid = assert_compat_shape(&url, &format!("/misc/random?{}", q(&[("type", "uuid")]))).await;
+    let value = uuid["value"].as_str().unwrap();
+    let groups: Vec<&str> = value.split('-').collect();
+    assert_eq!(groups.iter().map(|g| g.len()).collect::<Vec<_>>(), vec![8, 4, 4, 4, 12], "{value}");
+    assert_eq!(groups[2].as_bytes()[0], b'4', "UUID 版本位应为 4：{value}");
+    assert!(matches!(groups[3].as_bytes()[0], b'8' | b'9' | b'a' | b'b'), "UUID 变体位不对：{value}");
+
+    // count>1 返回数组。
+    let many = assert_compat_shape(&url, &format!("/misc/random?{}", q(&[("type", "uuid"), ("count", "20")]))).await;
+    let items = many.as_array().expect("count>1 应是数组");
+    assert_eq!(items.len(), 20);
+    assert!(items.iter().all(|item| item["type"] == "uuid" && item["value"].as_str().unwrap().len() == 36));
+
+    for query in [
+        q(&[("type", "float")]),
+        q(&[("type", "int"), ("min", "10"), ("max", "1")]),
+        q(&[("type", "int"), ("min", "x")]),
+        q(&[("count", "0")]),
+        q(&[("count", "21")]),
+        q(&[("type", "string"), ("length", "0")]),
+    ] {
+        let (status, body, _) = get_json(&format!("{url}/v1/misc/random?{query}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "query={query:?}");
+        assert_eq!(body["error"]["code"], "bad_request");
+    }
+}
+
+#[tokio::test]
+async fn qrcode_tool_serves_svg_with_cache_header() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let path = format!("/image/qrcode?{}", q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "320")]));
+    let (status, headers, bytes) = get_bytes(&format!("{url}/v1{path}")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml; charset=utf-8");
+    assert_eq!(headers[header::CACHE_CONTROL], "public, max-age=3600");
+    assert_eq!(headers["x-xishu-module"], "image");
+    let svg = String::from_utf8(bytes.clone()).expect("SVG 应是 UTF-8");
+    assert!(svg.starts_with("<svg "), "响应应以 <svg 开头：{}", &svg[..60.min(svg.len())]);
+    assert!(svg.contains("width=\"320\""), "size 应落到 width 属性");
+    assert!(svg.contains("height=\"320\""));
+    assert!(svg.contains("shape-rendering=\"crispEdges\""));
+    assert!(svg.trim_end().ends_with("</svg>"));
+    assert!(svg.contains("<path d=\"M4 4"), "应带 4 模块静默区");
+
+    // 同一参数必须给出同样字节，兼容路径不是重定向而是同一 handler。
+    let (status, headers, compat) = get_bytes(&format!("{url}/api/v1{path}")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml; charset=utf-8");
+    assert_eq!(compat, bytes, "/api/v1 与 /v1 的 SVG 应完全一致");
+
+    // 512 字节可在上限内，513 字节 400。
+    let ok_text = "a".repeat(512);
+    let (status, _, _) = get_bytes(&format!("{url}/v1/image/qrcode?{}", q(&[("text", ok_text.as_str())]))).await;
+    assert_eq!(status, reqwest::StatusCode::OK, "512 字节应可编码");
+    let too_long = "a".repeat(513);
+    let (status, body, headers) = get_json(&format!("{url}/v1/image/qrcode?{}", q(&[("text", too_long.as_str())]))).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"]["code"], "bad_request");
+    assert_eq!(headers[header::CONTENT_TYPE], "application/json; charset=utf-8", "错误体仍应是 JSON");
+    assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+
+    for query in [
+        q(&[("text", "hello"), ("size", "127")]),
+        q(&[("text", "hello"), ("size", "1025")]),
+        q(&[("text", "hello"), ("size", "abc")]),
+        q(&[("text", "hello"), ("format", "png")]),
+        String::new(),
+    ] {
+        let (status, body, _) = get_json(&format!("{url}/v1/image/qrcode?{query}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "query={query:?}");
+        assert_eq!(body["error"]["code"], "bad_request");
+    }
+}
+
+#[tokio::test]
+async fn district_resolves_locally_and_filters_by_level() {
+    let search = MockSearch::new(None);
+    let url = serve(app(state_with(search.clone(), test_config()))).await;
+
+    let body = assert_compat(&url, &format!("/district?{}", q(&[("query", "南岸")]))).await;
+    assert_eq!(body["query"], "南岸");
+    assert_eq!(body["standard_name"], "重庆市 南岸区");
+    assert_eq!(body["level"], "district");
+    assert_eq!(body["parent"], "重庆市");
+    assert_eq!(body["location_key"], "weathercn:101044000");
+    assert_eq!(body["latitude"], 29.542);
+    assert_eq!(body["longitude"], 106.667);
+    assert_eq!(body["matched_by"], "exact");
+    assert_eq!(body["confidence"], 1.0);
+    assert!(body["aliases"].as_array().unwrap().iter().any(|alias| alias == "南岸"));
+    assert!(body["pinyin"].as_array().unwrap().iter().any(|pinyin| pinyin == "nanan"));
+    assert!(body["initials"].as_array().unwrap().iter().any(|initials| initials == "na"));
+
+    // 街道级与拼音都能命中。
+    let street = assert_compat(&url, &format!("/district?{}", q(&[("query", "长生桥")]))).await;
+    assert_eq!(street["standard_name"], "重庆市 南岸区 长生桥镇");
+    assert_eq!(street["level"], "street");
+    assert_eq!(street["location_key"], "weathercn:101044000");
+    let pinyin = assert_compat(&url, &format!("/district?{}", q(&[("query", "nanan"), ("level", "district")]))).await;
+    assert_eq!(pinyin["standard_name"], "重庆市 南岸区");
+
+    // level 过滤候选集：区级条目不会在 city / province 层出现。
+    for level in ["city", "province"] {
+        let (status, body, headers) = get_json(&format!("{url}/v1/district?{}", q(&[("query", "南岸"), ("level", level)]))).await;
+        assert_eq!(status, reqwest::StatusCode::NOT_FOUND, "level={level}");
+        assert_eq!(body["error"]["code"], "not_found");
+        assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+        assert_eq!(headers["x-xishu-module"], "district");
+    }
+
+    // 认不出 404，且绝不请求上游。
+    let (status, body, _) = get_json(&format!("{url}/v1/district?{}", q(&[("query", "zzzzzz")]))).await;
+    assert_eq!(status, reqwest::StatusCode::NOT_FOUND);
+    assert_eq!(body["error"]["code"], "not_found");
+    assert!(body["error"]["hint"].as_str().unwrap().contains("不走上游"));
+    // 港澳台与海外同样 404。
+    let (status, body, _) = get_json(&format!("{url}/v1/district?{}", q(&[("query", "香港")]))).await;
+    assert_eq!(status, reqwest::StatusCode::NOT_FOUND);
+    assert_eq!(body["error"]["code"], "not_found");
+    assert_eq!(search.calls(), 0, "district 绝不能走上游兜底");
+
+    for query in [q(&[("query", "南岸"), ("level", "country")]), q(&[("level", "district")]), q(&[("query", "  ")])] {
+        let (status, body, _) = get_json(&format!("{url}/v1/district?{query}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "query={query:?}");
+        assert_eq!(body["error"]["code"], "bad_request");
+    }
+
+    // 命中时缓存一小时。
+    let (_, _, headers) = get_json(&format!("{url}/v1/district?{}", q(&[("query", "南岸")]))).await;
+    assert_eq!(headers[header::CACHE_CONTROL], "public, max-age=3600");
+}
+
+#[tokio::test]
+async fn new_tools_are_rate_limited_per_module() {
+    let cases: Vec<(String, &str)> = vec![
+        (format!("/v1/text/base64?{}", q(&[("text", "hi")])), "text"),
+        (format!("/v1/text/hash?{}", q(&[("text", "hi")])), "text"),
+        (format!("/v1/convert/json?{}", q(&[("text", "{}")])), "convert"),
+        (format!("/v1/time/convert?{}", q(&[("to", "UTC")])), "time"),
+        (format!("/v1/misc/date-diff?{}", q(&[("from", "2026-01-01"), ("to", "2026-01-02")])), "misc"),
+        (format!("/v1/misc/random?{}", q(&[("type", "int")])), "misc"),
+        (format!("/v1/image/qrcode?{}", q(&[("text", "hi")])), "image"),
+        (format!("/v1/district?{}", q(&[("query", "南岸")])), "district"),
+    ];
+
+    for (path, module) in cases {
+        let mut config = test_config();
+        config.ratelimit.enabled = true;
+        config.ratelimit.per_minute = 30;
+        config.ratelimit.per_module = [("default".to_string(), 30u32), (module.to_string(), 2)]
+            .into_iter()
+            .collect();
+        let url = serve(app(state_with(MockSearch::new(None), config))).await;
+        let me = "198.51.100.61";
+
+        for attempt in 1..=2 {
+            assert_eq!(status_as(&format!("{url}{path}"), me).await, reqwest::StatusCode::OK, "{path} 第 {attempt} 次应通过");
+        }
+        let (status, body, headers) = get_as(&format!("{url}{path}"), me).await;
+        assert_eq!(status, reqwest::StatusCode::TOO_MANY_REQUESTS, "{path} 第 3 次应被限流");
+        assert_eq!(body["error"]["code"], "rate_limited", "{path}");
+        assert_eq!(headers["x-xishu-module"], module, "{path} 应落在 {module} 桶");
+        assert!(headers.contains_key(header::RETRY_AFTER));
+
+        // 换一个 IP：自己的桶是满的。
+        assert_eq!(status_as(&format!("{url}{path}"), "203.0.113.62").await, reqwest::StatusCode::OK, "{path} 换 IP 不应被拖累");
+    }
+}
+
+#[tokio::test]
+async fn compat_path_shares_new_tool_bucket() {
+    let mut config = test_config();
+    config.ratelimit.enabled = true;
+    config.ratelimit.per_minute = 30;
+    config.ratelimit.per_module.insert("text".to_string(), 2);
+    let url = serve(app(state_with(MockSearch::new(None), config))).await;
+    let me = "198.51.100.63";
+    let path = format!("/text/hash?{}", q(&[("text", "abc")]));
+
+    assert_eq!(get_as(&format!("{url}/v1{path}"), me).await.0, reqwest::StatusCode::OK);
+    assert_eq!(get_as(&format!("{url}/api/v1{path}"), me).await.0, reqwest::StatusCode::OK);
+    let (status, body, _) = get_as(&format!("{url}/api/v1{path}"), me).await;
+    assert_eq!(status, reqwest::StatusCode::TOO_MANY_REQUESTS, "/api/v1 不能变成绕过限流的后门");
+    assert_eq!(body["error"]["code"], "rate_limited");
+}
+
+#[tokio::test]
+async fn openapi_tags_cover_every_operation() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let (status, spec, _) = get_json(&format!("{url}/v1/openapi.json")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+
+    let allowed = ["time", "weather", "quote", "text", "convert", "misc", "network"];
+    let tags = spec["tags"].as_array().expect("顶层 tags 应是数组");
+    assert_eq!(tags.len(), allowed.len(), "落地页按 tags 分组，slug 集合必须固定");
+    for tag in tags {
+        let name = tag["name"].as_str().unwrap();
+        assert!(allowed.contains(&name), "未知 tag：{name}");
+        let description = tag["description"].as_str().unwrap_or("");
+        assert!(description.chars().any(|ch| ('\u{4e00}'..='\u{9fff}').contains(&ch)), "tag {name} 需要中文说明");
+    }
+
+    let expected = [
+        ("/v1/health", "misc"),
+        ("/v1/time", "time"),
+        ("/v1/weather", "weather"),
+        ("/v1/quote", "quote"),
+        ("/v1/text/base64", "text"),
+        ("/v1/text/hash", "text"),
+        ("/v1/convert/json", "convert"),
+        ("/v1/time/convert", "time"),
+        ("/v1/misc/date-diff", "misc"),
+        ("/v1/misc/random", "misc"),
+        ("/v1/image/qrcode", "convert"),
+        ("/v1/district", "misc"),
+    ];
+    for (path, tag) in expected {
+        let operation = &spec["paths"][path]["get"];
+        assert_eq!(operation["tags"][0], tag, "{path} 的 tag");
+        assert!(operation["operationId"].is_string(), "{path} 缺少 operationId");
+        // health 历来没有 /api/v1 别名，其余新老接口都要有同 handler 的兼容路径。
+        if path == "/v1/health" {
+            continue;
+        }
+        let alias = path.replacen("/v1", "/api/v1", 1);
+        let alias_operation = &spec["paths"][alias.as_str()]["get"];
+        assert_eq!(alias_operation["summary"], operation["summary"], "{alias} 的中文标题应与 {path} 一致");
+        assert_eq!(alias_operation["tags"], operation["tags"], "{alias} 的 tag 应与 {path} 一致");
+        assert_eq!(alias_operation["parameters"], operation["parameters"], "{alias} 的参数应与 {path} 一致");
+        let description = alias_operation["description"].as_str().unwrap_or("");
+        assert!(description.starts_with(&format!("与 {path} 等价")), "{alias} 应说明与 {path} 等价：{description}");
+    }
+
+    // 中文可读性：只看 openapi.json 就能拼出接口页（标题 + 说明 + 参数表 + 字段表）。
+    let cjk = |text: &str| text.chars().any(|ch| ('\u{4e00}'..='\u{9fff}').contains(&ch));
+    for (path, item) in spec["paths"].as_object().unwrap() {
+        let operation = &item["get"];
+        let summary = operation["summary"].as_str().unwrap_or("");
+        assert!(cjk(summary), "{path} 的 summary 必须是中文短标题：{summary}");
+        assert!(!summary.contains("/v1") && !summary.contains("GET"), "{path} 的 summary 不应只是路径：{summary}");
+        assert!(cjk(operation["description"].as_str().unwrap_or("")), "{path} 缺少中文 description");
+        if let Some(parameters) = operation["parameters"].as_array() {
+            for parameter in parameters {
+                assert!(
+                    cjk(parameter["description"].as_str().unwrap_or("")),
+                    "{path} 的参数 {} 缺少中文说明",
+                    parameter["name"]
+                );
+            }
+        }
+    }
+    for (name, schema) in spec["components"]["schemas"].as_object().unwrap() {
+        for (field, property) in schema["properties"].as_object().unwrap() {
+            assert!(cjk(property["description"].as_str().unwrap_or("")), "{name}.{field} 缺少中文说明");
+        }
+    }
+
+    // 每个 operation 都必须带 tags，且都在允许集合内。
+    for (path, item) in spec["paths"].as_object().unwrap() {
+        if item.get("$ref").is_some() {
+            continue;
+        }
+        let operation = &item["get"];
+        let tags = operation["tags"].as_array().unwrap_or_else(|| panic!("{path} 缺少 tags"));
+        assert!(!tags.is_empty(), "{path} tags 不能为空");
+        for tag in tags {
+            assert!(allowed.contains(&tag.as_str().unwrap()), "{path} 用了未知 tag {tag}");
+        }
     }
 }

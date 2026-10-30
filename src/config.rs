@@ -1,4 +1,4 @@
-use std::{fs, io::Write, net::SocketAddr, path::Path};
+use std::{collections::HashMap, fs, io::Write, net::SocketAddr, path::Path};
 
 use serde::{Deserialize, Serialize};
 
@@ -51,8 +51,26 @@ pub struct CacheTtlConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct RateLimitConfig {
+    /// 总兜底额度：`per_module` 里既没有该模块、也没有 `default` 时用它。
     pub per_minute: u32,
     pub enabled: bool,
+    /// 按模块分级的每分钟每 IP 额度。`default` 键是未列出模块的兜底；0 表示该模块不计入限流。
+    /// 缺这个字段也能启动（`serde(default)` → 空表 → 全部走 `per_minute`）。
+    pub per_module: HashMap<String, u32>,
+}
+
+impl RateLimitConfig {
+    /// 解析某模块的实际额度；0 表示不计入限流。
+    pub fn limit_for(&self, module: &str) -> u32 {
+        if !self.enabled {
+            return 0;
+        }
+        self.per_module
+            .get(module)
+            .or_else(|| self.per_module.get("default"))
+            .copied()
+            .unwrap_or(self.per_minute)
+    }
 }
 
 impl Default for Config {
@@ -102,7 +120,16 @@ impl Default for CacheTtlConfig {
 
 impl Default for RateLimitConfig {
     fn default() -> Self {
-        Self { per_minute: 60, enabled: true }
+        // 按服务分级：语录最紧、天气次之、时间宽松、health 不计入。
+        // 第一批本地工具（text/convert/misc/image/district）都按 default 30/min 明示，避免落到 unknown。
+        let per_module = [
+            ("default", 30u32), ("time", 60), ("weather", 20), ("quote", 10), ("health", 0),
+            ("text", 30), ("convert", 30), ("misc", 30), ("image", 30), ("district", 30),
+        ]
+            .into_iter()
+            .map(|(module, limit)| (module.to_string(), limit))
+            .collect();
+        Self { per_minute: 30, enabled: true, per_module }
     }
 }
 
@@ -153,5 +180,59 @@ impl Config {
         tracing_subscriber::EnvFilter::try_new(&self.log_level)
             .map_err(|_| StartupError::Config("log_level 不是有效 tracing env filter".into()))?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 老配置没有 per_module 时也必须能启动：整段 ratelimit 走 `RateLimitConfig::default()`，
+    /// 于是自动继承文档里的分模块表，而不是 panic/校验失败。
+    #[test]
+    fn missing_per_module_still_starts() {
+        let config: Config = serde_json::from_str(r#"{"ratelimit": {"enabled": true, "per_minute": 45}}"#).unwrap();
+        assert_eq!(config.ratelimit.per_minute, 45);
+        assert_eq!(config.ratelimit.limit_for("quote"), 10, "缺 per_module 时继承默认表");
+        assert_eq!(config.ratelimit.limit_for("health"), 0);
+        config.validate().expect("缺 per_module 的配置应合法");
+    }
+
+    /// 显式给出 per_module 但没写 default 键时，退回 per_minute。
+    #[test]
+    fn per_module_without_default_key_uses_per_minute() {
+        let config: Config = serde_json::from_str(
+            r#"{"ratelimit": {"enabled": true, "per_minute": 45, "per_module": {"quote": 10}}}"#,
+        )
+        .unwrap();
+        assert_eq!(config.ratelimit.limit_for("quote"), 10);
+        assert_eq!(config.ratelimit.limit_for("time"), 45, "没有 default 键时用 per_minute 兜底");
+    }
+
+    #[test]
+    fn per_module_overrides_default_and_zero_means_unlimited() {
+        let config: Config = serde_json::from_str(
+            r#"{"ratelimit": {"enabled": true, "per_minute": 30,
+                "per_module": {"default": 30, "quote": 10, "health": 0}}}"#,
+        )
+        .unwrap();
+        assert_eq!(config.ratelimit.limit_for("quote"), 10);
+        assert_eq!(config.ratelimit.limit_for("health"), 0);
+        assert_eq!(config.ratelimit.limit_for("time"), 30, "未列出模块落到 default");
+    }
+
+    #[test]
+    fn shipped_defaults_match_the_documented_table() {
+        let limits = RateLimitConfig::default();
+        assert_eq!(limits.per_minute, 30);
+        assert_eq!(limits.limit_for("default"), 30);
+        assert_eq!(limits.limit_for("time"), 60);
+        assert_eq!(limits.limit_for("weather"), 20);
+        assert_eq!(limits.limit_for("quote"), 10);
+        assert_eq!(limits.limit_for("health"), 0);
+        // 本地工具：显式给值，绝不落到 unknown。
+        for module in ["text", "convert", "misc", "image", "district"] {
+            assert_eq!(limits.limit_for(module), 30, "{module} 应按 default 30/min");
+        }
     }
 }

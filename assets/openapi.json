@@ -1,111 +1,2946 @@
 {
   "openapi": "3.1.0",
-  "info": {"title": "昔枢 CyreneAPI", "version": "0.1.0", "description": "只读公共事实 API；仅中国大陆天气，不保存班级或个人数据。", "license": {"name": "GPL-3.0-only", "identifier": "GPL-3.0-only"}},
-  "servers": [{"url": "/"}],
+  "info": {
+    "title": "昔枢 CyreneAPI",
+    "version": "0.1.0",
+    "description": "只读公共事实 API：时间、天气、语录与本地小工具；无状态、无账号、不保存任何个人数据，所有工具类接口都在服务端本地计算。",
+    "license": {
+      "name": "GPL-3.0-only",
+      "identifier": "GPL-3.0-only"
+    }
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
   "paths": {
     "/v1/health": {
       "get": {
-        "operationId": "health", "summary": "健康状态，不参与限流，no-store",
-        "responses": {"200": {"description": "服务身份与实际模块状态", "headers": {"X-Xishu-Module": {"schema": {"const": "health"}}, "Cache-Control": {"schema": {"const": "no-store"}}}, "content": {"application/json; charset=utf-8": {"schema": {"$ref": "#/components/schemas/Health"}}}}}
+        "tags": [
+          "misc"
+        ],
+        "operationId": "health",
+        "summary": "服务健康状态",
+        "responses": {
+          "200": {
+            "description": "服务身份与实际模块状态",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "health"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        },
+        "description": "返回服务名称、版本、当前时间与各模块开关状态；不计入限流，响应不缓存。"
       }
     },
     "/v1/time": {
       "get": {
-        "operationId": "time", "summary": "IANA 时区的当前时间",
-        "parameters": [{"name": "tz", "in": "query", "schema": {"type": "string", "default": "Asia/Shanghai"}, "example": "Asia/Shanghai"}],
+        "tags": [
+          "time"
+        ],
+        "operationId": "time",
+        "summary": "当前时间",
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Shanghai"
+            },
+            "example": "Asia/Shanghai",
+            "description": "IANA 时区名，例如 Asia/Shanghai；缺省使用服务端 default_tz。"
+          }
+        ],
         "responses": {
-          "200": {"description": "当前时间", "headers": {"X-Xishu-Module": {"schema": {"const": "time"}}, "Cache-Control": {"schema": {"const": "no-store"}}}, "content": {"application/json; charset=utf-8": {"schema": {"$ref": "#/components/schemas/Time"}}}},
-          "400": {"$ref": "#/components/responses/BadRequest"}, "429": {"$ref": "#/components/responses/RateLimited"}, "501": {"$ref": "#/components/responses/Disabled"}, "500": {"$ref": "#/components/responses/Internal"}
-        }
+          "200": {
+            "description": "当前时间",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "time"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Time"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "description": "按 IANA 时区返回当前时间，含 Unix 秒与毫秒、ISO 8601、UTC 偏移和 ISO 周；不传 tz 时用服务端默认时区。"
       }
     },
     "/v1/weather": {
       "get": {
-        "operationId": "weather", "summary": "解析大陆地名并获取小米天气",
+        "tags": [
+          "weather"
+        ],
+        "operationId": "weather",
+        "summary": "查询天气",
         "parameters": [
-          {"name": "place", "in": "query", "required": true, "schema": {"type": "string", "minLength": 1, "maxLength": 128}, "example": "nanan"},
-          {"name": "days", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 15, "default": 5}},
-          {"name": "raw", "in": "query", "schema": {"type": "integer", "enum": [0, 1], "default": 0}}
+          {
+            "name": "place",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "example": "nanan",
+            "description": "地名、别名、全拼或首字母，例如 南岸区、nanan、长生桥。"
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15,
+              "default": 5
+            },
+            "description": "预报天数，取值 1–15，缺省 5。"
+          },
+          {
+            "name": "raw",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ],
+              "default": 0
+            },
+            "description": "传 1 时附带小米上游原始片段；0 或缺省不返回。"
+          }
         ],
         "responses": {
-          "200": {"description": "结构化天气；缓存键 location_key:days；缺失可选观测为 null", "headers": {"X-Xishu-Module": {"schema": {"const": "weather"}}, "Cache-Control": {"schema": {"const": "public, max-age=300"}}}, "content": {"application/json; charset=utf-8": {"schema": {"$ref": "#/components/schemas/Weather"}}}},
-          "400": {"$ref": "#/components/responses/BadRequest"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "501": {"$ref": "#/components/responses/Disabled"}, "502": {"$ref": "#/components/responses/Upstream"}, "500": {"$ref": "#/components/responses/Internal"}
-        }
+          "200": {
+            "description": "结构化天气；缓存键 location_key:days；缺失可选观测为 null",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "weather"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "public, max-age=300"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Weather"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "description": "先用本地索引解析中国大陆地名，再取小米天气；days 控制预报天数，raw=1 才附带上游原始片段。"
       }
     },
     "/v1/quote": {
       "get": {
-        "operationId": "quote", "summary": "随机语录或每日语录；count=1 保持 CyQuote 对象形状",
+        "tags": [
+          "quote"
+        ],
+        "operationId": "quote",
+        "summary": "随机语录",
         "parameters": [
-          {"name": "category", "in": "query", "style": "form", "explode": true, "schema": {"type": "array", "items": {"type": "string"}}, "description": "可重复传入；多个分类作并集，空值表示全库；兼容逗号分隔"},
-          {"name": "count", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 10, "default": 1}},
-          {"name": "daily", "in": "query", "schema": {"type": "integer", "enum": [0, 1], "default": 0}, "description": "使用默认时区日期 + 排序去重分类 + salt；多条也为确定性抽取"}
+          {
+            "name": "category",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "分类名，可重复传入，多个分类取并集；缺省表示全库，也兼容逗号分隔。"
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 1
+            },
+            "description": "返回条数，取值 1–10，缺省 1；1 返回对象，大于 1 返回数组。"
+          },
+          {
+            "name": "daily",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ],
+              "default": 0
+            },
+            "description": "传 1 时按「客户端 IP + 请求时区的当天日期」生成每日固定的 daily_uuid 与句子；0 或缺省为随机。"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Shanghai"
+            },
+            "description": "daily=1 计算日期所用的 IANA 时区，缺省使用服务端 default_tz；非 daily 时忽略。",
+            "example": "Asia/Shanghai"
+          }
         ],
         "responses": {
-          "200": {"description": "count=1 返回对象，count>1 返回数组；有放回抽样", "headers": {"X-Xishu-Module": {"schema": {"const": "quote"}}, "Cache-Control": {"schema": {"type": "string", "enum": ["public, max-age=60", "public, max-age=600"]}}}, "content": {"application/json; charset=utf-8": {"schema": {"oneOf": [{"$ref": "#/components/schemas/Quote"}, {"type": "array", "minItems": 2, "maxItems": 10, "items": {"$ref": "#/components/schemas/Quote"}}]}}}},
-          "400": {"$ref": "#/components/responses/BadRequest"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "501": {"$ref": "#/components/responses/Disabled"}, "500": {"$ref": "#/components/responses/Internal"}
-        }
+          "200": {
+            "description": "随机语录；count=1 返回对象，count>1 返回数组。daily=1 时每个对象额外带 daily_uuid，且只能私有缓存。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "quote"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "public, max-age=60",
+                    "private, max-age=600"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Quote"
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 10,
+                      "items": {
+                        "$ref": "#/components/schemas/Quote"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "description": "从语录库随机抽取；daily=1 时按「客户端 IP + 请求时区的当天日期」用 HMAC-SHA256 生成固定的 daily_uuid，并据此取句，同一天同一 IP 结果不变；count=1 返回对象，count>1 返回数组。"
       }
     },
     "/v1/almanac": {
       "get": {
-        "operationId": "almanac", "summary": "v1 留位，始终 module_disabled",
-        "parameters": [{"name": "date", "in": "query", "schema": {"type": "string", "format": "date"}}],
-        "responses": {"501": {"$ref": "#/components/responses/Disabled"}, "429": {"$ref": "#/components/responses/RateLimited"}}
+        "tags": [
+          "time"
+        ],
+        "operationId": "almanac",
+        "summary": "农历宜忌（未开放）",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "预留参数，当前版本忽略。"
+          }
+        ],
+        "responses": {
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "description": "v1 尚未实现的留位接口，始终返回 501 module_disabled，不会返回任何黄历数据。"
       }
     },
-    "/api/v1/time": {"$ref": "#/paths/~1v1~1time"},
-    "/api/v1/weather": {"$ref": "#/paths/~1v1~1weather"},
-    "/api/v1/quote": {"$ref": "#/paths/~1v1~1quote"},
     "/v1/openapi.json": {
-      "get": {"operationId": "openapi", "summary": "编译内置的手写静态 OpenAPI 文档", "responses": {"200": {"description": "OpenAPI 3.1 文档", "headers": {"X-Xishu-Module": {"schema": {"const": "openapi"}}, "Cache-Control": {"schema": {"const": "no-store"}}}, "content": {"application/json; charset=utf-8": {"schema": {"type": "object"}}}}, "429": {"$ref": "#/components/responses/RateLimited"}}}
+      "get": {
+        "tags": [
+          "misc"
+        ],
+        "operationId": "openapi",
+        "summary": "接口文档",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1 文档",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "openapi"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "description": "返回编译进二进制的手写 OpenAPI 3.1 文档，供文档站渲染接口分组、参数表与响应说明。"
+      }
+    },
+    "/v1/text/base64": {
+      "get": {
+        "tags": [
+          "text"
+        ],
+        "operationId": "textBase64",
+        "summary": "Base64 编解码",
+        "description": "把 UTF-8 文本编码为标准 Base64，或把 Base64 解回 UTF-8；解码接受无填充与 URL-safe 变体，非法输入返回 400。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 8192
+            },
+            "description": "待处理文本，按 UTF-8 字节计，最多 8192 字节。",
+            "example": "hello"
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "encode",
+                "decode"
+              ],
+              "default": "encode"
+            },
+            "example": "encode",
+            "description": "encode 表示编码，decode 表示解码；缺省 encode。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "编码/解码结果",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "text"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base64"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/text/hash": {
+      "get": {
+        "tags": [
+          "text"
+        ],
+        "operationId": "textHash",
+        "summary": "文本哈希",
+        "description": "计算文本的 MD5、SHA-1 或 SHA-256 摘要，输出小写十六进制；算法缺省 sha256。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 8192
+            },
+            "description": "待计算摘要的文本，按 UTF-8 字节计，最多 8192 字节。",
+            "example": "abc"
+          },
+          {
+            "name": "algo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "md5",
+                "sha1",
+                "sha256"
+              ],
+              "default": "sha256"
+            },
+            "description": "摘要算法，可选 md5、sha1、sha256，大小写不敏感，缺省 sha256。",
+            "example": "sha256"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "摘要结果",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "text"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hash"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/convert/json": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "convertJson",
+        "summary": "JSON 格式化",
+        "description": "校验并格式化 JSON，indent=0 压缩成单行；非法 JSON 只返回行列号与错误类别，不回显原文。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 8192
+            },
+            "description": "待处理的 JSON 文本，最多 8192 字节。",
+            "example": "{\"b\":1,\"a\":2}"
+          },
+          {
+            "name": "indent",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8,
+              "default": 2
+            },
+            "description": "缩进空格数，取值 0–8；0 表示压缩成单行，缺省 2。",
+            "example": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "转换结果；键序保留",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonConvert"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/time/convert": {
+      "get": {
+        "tags": [
+          "time"
+        ],
+        "operationId": "timeConvert",
+        "summary": "时区换算",
+        "description": "把同一时刻换算到两个 IANA 时区，分别给出 ISO 时间、UTC 偏移与星期；at 可传 RFC3339 或 Unix 秒。",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Shanghai"
+            },
+            "description": "起始 IANA 时区名，缺省使用服务端 default_tz。",
+            "example": "Asia/Shanghai"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "目标 IANA 时区名，例如 America/New_York。",
+            "example": "America/New_York"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "要换算的时刻，可传 RFC3339 或 Unix 秒；缺省取当前时刻。",
+            "example": "2026-10-30T12:00:00+08:00"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "两侧的 ISO / 偏移 / 星期",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "time"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeConvert"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/misc/date-diff": {
+      "get": {
+        "tags": [
+          "misc"
+        ],
+        "operationId": "miscDateDiff",
+        "summary": "日期差计算",
+        "description": "计算两个 YYYY-MM-DD 日期之间的整天数，并按 unit 换算成周或小时；反向查询返回负值。",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "起始日期，格式 YYYY-MM-DD。",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "结束日期，格式 YYYY-MM-DD。",
+            "example": "2026-10-30"
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "days",
+                "weeks",
+                "hours"
+              ],
+              "default": "days"
+            },
+            "description": "差值单位，可选 days、weeks、hours，缺省 days；weeks 按整天数除以 7 截断。",
+            "example": "days"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "整数差值与两端是否同日",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "misc"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DateDiff"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/misc/random": {
+      "get": {
+        "tags": [
+          "misc"
+        ],
+        "operationId": "miscRandom",
+        "summary": "随机生成",
+        "description": "生成随机整数、字母数字字符串或 UUID v4；属于普通随机数，不适合用于密钥或安全令牌。",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "int",
+                "string",
+                "uuid"
+              ],
+              "default": "int"
+            },
+            "example": "uuid",
+            "description": "随机类型，可选 int、string、uuid，缺省 int。"
+          },
+          {
+            "name": "min",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "整数最小值（闭区间），仅 type=int 有效，缺省 1。",
+            "example": 1
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 100
+            },
+            "description": "整数最大值（闭区间），仅 type=int 有效，缺省 100，且不得小于 min。",
+            "example": 100
+          },
+          {
+            "name": "length",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 128,
+              "default": 16
+            },
+            "description": "字符串长度，取值 1–128，仅 type=string 有效，缺省 16；字符集为大小写字母和数字。",
+            "example": 16
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 1
+            },
+            "example": 1,
+            "description": "生成个数，取值 1–20，缺省 1；1 返回对象，大于 1 返回数组。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "count=1 返回对象，count>1 返回同形状数组",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "misc"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RandomItem"
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 20,
+                      "items": {
+                        "$ref": "#/components/schemas/RandomItem"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/image/qrcode": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "imageQrcode",
+        "summary": "二维码生成",
+        "description": "把不超过 512 字节的文本编码成二维码 SVG，带 4 模块静默区；v1 仅支持 SVG，可缓存一小时。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "要编码的文本，按 UTF-8 字节计，最多 512 字节。",
+            "example": "hello"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 128,
+              "maximum": 1024,
+              "default": 256
+            },
+            "description": "输出边长像素，取值 128–1024，缺省 256。",
+            "example": 256
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "svg"
+              ],
+              "default": "svg"
+            },
+            "description": "输出格式，目前仅支持 svg，缺省 svg。",
+            "example": "svg"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "二维码 SVG",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "image"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "public, max-age=3600"
+                }
+              }
+            },
+            "content": {
+              "image/svg+xml; charset=utf-8": {
+                "schema": {
+                  "type": "string",
+                  "description": "二维码 SVG 源码，可直接嵌入网页或用 &lt;img&gt; 引用。"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/district": {
+      "get": {
+        "tags": [
+          "misc"
+        ],
+        "operationId": "district",
+        "summary": "行政区划查询",
+        "description": "只查本地地名索引（精确、拼音、前缀、包含、模糊五级），返回标准名、层级、上级、站点、坐标与别名；认不出返回 404，不请求上游。",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "地名、别名、全拼或首字母，例如 南岸、nanan、长生桥。",
+            "example": "南岸"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "province",
+                "city",
+                "district",
+                "street"
+              ]
+            },
+            "description": "只在该层级里匹配，可选 province（省级）、city（市级）、district（区县级）、street（街道级）。",
+            "example": "district"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准名、层级、上级、站点、坐标、别名/拼音/首字母",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "district"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "public, max-age=3600"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/District"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/time": {
+      "get": {
+        "tags": [
+          "time"
+        ],
+        "operationId": "time",
+        "summary": "当前时间",
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Shanghai"
+            },
+            "example": "Asia/Shanghai",
+            "description": "IANA 时区名，例如 Asia/Shanghai；缺省使用服务端 default_tz。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "当前时间",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "time"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Time"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "description": "与 /v1/time 等价，供老客户端使用。按 IANA 时区返回当前时间，含 Unix 秒与毫秒、ISO 8601、UTC 偏移和 ISO 周；不传 tz 时用服务端默认时区。"
+      }
+    },
+    "/api/v1/weather": {
+      "get": {
+        "tags": [
+          "weather"
+        ],
+        "operationId": "weather",
+        "summary": "查询天气",
+        "parameters": [
+          {
+            "name": "place",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "example": "nanan",
+            "description": "地名、别名、全拼或首字母，例如 南岸区、nanan、长生桥。"
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15,
+              "default": 5
+            },
+            "description": "预报天数，取值 1–15，缺省 5。"
+          },
+          {
+            "name": "raw",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ],
+              "default": 0
+            },
+            "description": "传 1 时附带小米上游原始片段；0 或缺省不返回。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "结构化天气；缓存键 location_key:days；缺失可选观测为 null",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "weather"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "public, max-age=300"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Weather"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "description": "与 /v1/weather 等价，供老客户端使用。先用本地索引解析中国大陆地名，再取小米天气；days 控制预报天数，raw=1 才附带上游原始片段。"
+      }
+    },
+    "/api/v1/quote": {
+      "get": {
+        "tags": [
+          "quote"
+        ],
+        "operationId": "quote",
+        "summary": "随机语录",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "分类名，可重复传入，多个分类取并集；缺省表示全库，也兼容逗号分隔。"
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 1
+            },
+            "description": "返回条数，取值 1–10，缺省 1；1 返回对象，大于 1 返回数组。"
+          },
+          {
+            "name": "daily",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ],
+              "default": 0
+            },
+            "description": "传 1 时按「客户端 IP + 请求时区的当天日期」生成每日固定的 daily_uuid 与句子；0 或缺省为随机。"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Shanghai"
+            },
+            "description": "daily=1 计算日期所用的 IANA 时区，缺省使用服务端 default_tz；非 daily 时忽略。",
+            "example": "Asia/Shanghai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "随机语录；count=1 返回对象，count>1 返回数组。daily=1 时每个对象额外带 daily_uuid，且只能私有缓存。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "quote"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "public, max-age=60",
+                    "private, max-age=600"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Quote"
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 10,
+                      "items": {
+                        "$ref": "#/components/schemas/Quote"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "description": "与 /v1/quote 等价，供老客户端使用。从语录库随机抽取；daily=1 时按「客户端 IP + 请求时区的当天日期」用 HMAC-SHA256 生成固定的 daily_uuid，并据此取句，同一天同一 IP 结果不变；count=1 返回对象，count>1 返回数组。"
+      }
+    },
+    "/api/v1/text/base64": {
+      "get": {
+        "tags": [
+          "text"
+        ],
+        "operationId": "textBase64",
+        "summary": "Base64 编解码",
+        "description": "与 /v1/text/base64 等价，供老客户端使用。把 UTF-8 文本编码为标准 Base64，或把 Base64 解回 UTF-8；解码接受无填充与 URL-safe 变体，非法输入返回 400。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 8192
+            },
+            "description": "待处理文本，按 UTF-8 字节计，最多 8192 字节。",
+            "example": "hello"
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "encode",
+                "decode"
+              ],
+              "default": "encode"
+            },
+            "example": "encode",
+            "description": "encode 表示编码，decode 表示解码；缺省 encode。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "编码/解码结果",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "text"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base64"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/text/hash": {
+      "get": {
+        "tags": [
+          "text"
+        ],
+        "operationId": "textHash",
+        "summary": "文本哈希",
+        "description": "与 /v1/text/hash 等价，供老客户端使用。计算文本的 MD5、SHA-1 或 SHA-256 摘要，输出小写十六进制；算法缺省 sha256。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 8192
+            },
+            "description": "待计算摘要的文本，按 UTF-8 字节计，最多 8192 字节。",
+            "example": "abc"
+          },
+          {
+            "name": "algo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "md5",
+                "sha1",
+                "sha256"
+              ],
+              "default": "sha256"
+            },
+            "description": "摘要算法，可选 md5、sha1、sha256，大小写不敏感，缺省 sha256。",
+            "example": "sha256"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "摘要结果",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "text"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hash"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/convert/json": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "convertJson",
+        "summary": "JSON 格式化",
+        "description": "与 /v1/convert/json 等价，供老客户端使用。校验并格式化 JSON，indent=0 压缩成单行；非法 JSON 只返回行列号与错误类别，不回显原文。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 8192
+            },
+            "description": "待处理的 JSON 文本，最多 8192 字节。",
+            "example": "{\"b\":1,\"a\":2}"
+          },
+          {
+            "name": "indent",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8,
+              "default": 2
+            },
+            "description": "缩进空格数，取值 0–8；0 表示压缩成单行，缺省 2。",
+            "example": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "转换结果；键序保留",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonConvert"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/time/convert": {
+      "get": {
+        "tags": [
+          "time"
+        ],
+        "operationId": "timeConvert",
+        "summary": "时区换算",
+        "description": "与 /v1/time/convert 等价，供老客户端使用。把同一时刻换算到两个 IANA 时区，分别给出 ISO 时间、UTC 偏移与星期；at 可传 RFC3339 或 Unix 秒。",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Shanghai"
+            },
+            "description": "起始 IANA 时区名，缺省使用服务端 default_tz。",
+            "example": "Asia/Shanghai"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "目标 IANA 时区名，例如 America/New_York。",
+            "example": "America/New_York"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "要换算的时刻，可传 RFC3339 或 Unix 秒；缺省取当前时刻。",
+            "example": "2026-10-30T12:00:00+08:00"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "两侧的 ISO / 偏移 / 星期",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "time"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeConvert"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/misc/date-diff": {
+      "get": {
+        "tags": [
+          "misc"
+        ],
+        "operationId": "miscDateDiff",
+        "summary": "日期差计算",
+        "description": "与 /v1/misc/date-diff 等价，供老客户端使用。计算两个 YYYY-MM-DD 日期之间的整天数，并按 unit 换算成周或小时；反向查询返回负值。",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "起始日期，格式 YYYY-MM-DD。",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "结束日期，格式 YYYY-MM-DD。",
+            "example": "2026-10-30"
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "days",
+                "weeks",
+                "hours"
+              ],
+              "default": "days"
+            },
+            "description": "差值单位，可选 days、weeks、hours，缺省 days；weeks 按整天数除以 7 截断。",
+            "example": "days"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "整数差值与两端是否同日",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "misc"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DateDiff"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/misc/random": {
+      "get": {
+        "tags": [
+          "misc"
+        ],
+        "operationId": "miscRandom",
+        "summary": "随机生成",
+        "description": "与 /v1/misc/random 等价，供老客户端使用。生成随机整数、字母数字字符串或 UUID v4；属于普通随机数，不适合用于密钥或安全令牌。",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "int",
+                "string",
+                "uuid"
+              ],
+              "default": "int"
+            },
+            "example": "uuid",
+            "description": "随机类型，可选 int、string、uuid，缺省 int。"
+          },
+          {
+            "name": "min",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "整数最小值（闭区间），仅 type=int 有效，缺省 1。",
+            "example": 1
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 100
+            },
+            "description": "整数最大值（闭区间），仅 type=int 有效，缺省 100，且不得小于 min。",
+            "example": 100
+          },
+          {
+            "name": "length",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 128,
+              "default": 16
+            },
+            "description": "字符串长度，取值 1–128，仅 type=string 有效，缺省 16；字符集为大小写字母和数字。",
+            "example": 16
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 1
+            },
+            "example": 1,
+            "description": "生成个数，取值 1–20，缺省 1；1 返回对象，大于 1 返回数组。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "count=1 返回对象，count>1 返回同形状数组",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "misc"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RandomItem"
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 20,
+                      "items": {
+                        "$ref": "#/components/schemas/RandomItem"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/image/qrcode": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "imageQrcode",
+        "summary": "二维码生成",
+        "description": "与 /v1/image/qrcode 等价，供老客户端使用。把不超过 512 字节的文本编码成二维码 SVG，带 4 模块静默区；v1 仅支持 SVG，可缓存一小时。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "要编码的文本，按 UTF-8 字节计，最多 512 字节。",
+            "example": "hello"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 128,
+              "maximum": 1024,
+              "default": 256
+            },
+            "description": "输出边长像素，取值 128–1024，缺省 256。",
+            "example": 256
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "svg"
+              ],
+              "default": "svg"
+            },
+            "description": "输出格式，目前仅支持 svg，缺省 svg。",
+            "example": "svg"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "二维码 SVG",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "image"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "public, max-age=3600"
+                }
+              }
+            },
+            "content": {
+              "image/svg+xml; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/district": {
+      "get": {
+        "tags": [
+          "misc"
+        ],
+        "operationId": "district",
+        "summary": "行政区划查询",
+        "description": "与 /v1/district 等价，供老客户端使用。只查本地地名索引（精确、拼音、前缀、包含、模糊五级），返回标准名、层级、上级、站点、坐标与别名；认不出返回 404，不请求上游。",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "地名、别名、全拼或首字母，例如 南岸、nanan、长生桥。",
+            "example": "南岸"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "province",
+                "city",
+                "district",
+                "street"
+              ]
+            },
+            "description": "只在该层级里匹配，可选 province（省级）、city（市级）、district（区县级）、street（街道级）。",
+            "example": "district"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准名、层级、上级、站点、坐标、别名/拼音/首字母",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "district"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "public, max-age=3600"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/District"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
     }
   },
   "components": {
     "headers": {
-      "Module": {"description": "响应所属模块", "schema": {"type": "string", "enum": ["health", "time", "weather", "quote", "almanac", "openapi", "unknown"]}},
-      "NoStore": {"schema": {"const": "no-store"}},
-      "RetryAfter": {"description": "补足一个令牌所需的整数秒", "schema": {"type": "integer", "minimum": 1}}
+      "Module": {
+        "description": "响应所属模块",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "health",
+            "time",
+            "weather",
+            "quote",
+            "almanac",
+            "openapi",
+            "text",
+            "convert",
+            "misc",
+            "image",
+            "district",
+            "unknown"
+          ]
+        }
+      },
+      "NoStore": {
+        "schema": {
+          "const": "no-store"
+        }
+      },
+      "RetryAfter": {
+        "description": "补足一个令牌所需的整数秒",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     },
     "responses": {
-      "BadRequest": {"description": "400 bad_request", "headers": {"X-Xishu-Module": {"$ref": "#/components/headers/Module"}, "Cache-Control": {"$ref": "#/components/headers/NoStore"}}, "content": {"application/json; charset=utf-8": {"schema": {"$ref": "#/components/schemas/Error"}}}},
-      "NotFound": {"description": "404 not_found，包括范围外地区", "headers": {"X-Xishu-Module": {"$ref": "#/components/headers/Module"}, "Cache-Control": {"$ref": "#/components/headers/NoStore"}}, "content": {"application/json; charset=utf-8": {"schema": {"$ref": "#/components/schemas/Error"}}}},
-      "RateLimited": {"description": "429 rate_limited", "headers": {"X-Xishu-Module": {"$ref": "#/components/headers/Module"}, "Cache-Control": {"$ref": "#/components/headers/NoStore"}, "Retry-After": {"$ref": "#/components/headers/RetryAfter"}}, "content": {"application/json; charset=utf-8": {"schema": {"$ref": "#/components/schemas/Error"}}}},
-      "Disabled": {"description": "501 module_disabled", "headers": {"X-Xishu-Module": {"$ref": "#/components/headers/Module"}, "Cache-Control": {"$ref": "#/components/headers/NoStore"}}, "content": {"application/json; charset=utf-8": {"schema": {"$ref": "#/components/schemas/Error"}}}},
-      "Upstream": {"description": "502 upstream_error；不暴露上游 URL 或用户自由文本", "headers": {"X-Xishu-Module": {"$ref": "#/components/headers/Module"}, "Cache-Control": {"$ref": "#/components/headers/NoStore"}}, "content": {"application/json; charset=utf-8": {"schema": {"$ref": "#/components/schemas/Error"}}}},
-      "Internal": {"description": "500 internal", "headers": {"X-Xishu-Module": {"$ref": "#/components/headers/Module"}, "Cache-Control": {"$ref": "#/components/headers/NoStore"}}, "content": {"application/json; charset=utf-8": {"schema": {"$ref": "#/components/schemas/Error"}}}}
+      "BadRequest": {
+        "description": "400 bad_request",
+        "headers": {
+          "X-Xishu-Module": {
+            "$ref": "#/components/headers/Module"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json; charset=utf-8": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "404 not_found，包括范围外地区",
+        "headers": {
+          "X-Xishu-Module": {
+            "$ref": "#/components/headers/Module"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json; charset=utf-8": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "429 rate_limited",
+        "headers": {
+          "X-Xishu-Module": {
+            "$ref": "#/components/headers/Module"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/json; charset=utf-8": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Disabled": {
+        "description": "501 module_disabled",
+        "headers": {
+          "X-Xishu-Module": {
+            "$ref": "#/components/headers/Module"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json; charset=utf-8": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Upstream": {
+        "description": "502 upstream_error；不暴露上游 URL 或用户自由文本",
+        "headers": {
+          "X-Xishu-Module": {
+            "$ref": "#/components/headers/Module"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json; charset=utf-8": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Internal": {
+        "description": "500 internal",
+        "headers": {
+          "X-Xishu-Module": {
+            "$ref": "#/components/headers/Module"
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json; charset=utf-8": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
     },
     "schemas": {
       "Error": {
-        "type": "object", "required": ["error"], "additionalProperties": false,
-        "properties": {"error": {"type": "object", "required": ["code", "message", "hint"], "additionalProperties": false, "properties": {"code": {"type": "string", "enum": ["bad_request", "not_found", "rate_limited", "upstream_error", "module_disabled", "internal"]}, "message": {"type": "string"}, "hint": {"type": "string"}}}}
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "hint"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "bad_request",
+                  "not_found",
+                  "rate_limited",
+                  "upstream_error",
+                  "module_disabled",
+                  "internal"
+                ],
+                "description": "错误码，取值见枚举。"
+              },
+              "message": {
+                "type": "string",
+                "description": "中文错误说明，不回显调用方原文。"
+              },
+              "hint": {
+                "type": "string",
+                "description": "中文处理建议。"
+              }
+            },
+            "description": "统一错误体。"
+          }
+        }
       },
-      "Modules": {"type": "object", "required": ["time", "weather", "quote", "almanac"], "additionalProperties": false, "properties": {"time": {"type": "boolean"}, "weather": {"type": "boolean"}, "quote": {"type": "boolean"}, "almanac": {"const": false}}},
-      "Health": {"type": "object", "required": ["name", "name_en", "version", "time", "modules"], "additionalProperties": false, "properties": {"name": {"const": "昔枢"}, "name_en": {"const": "CyreneAPI"}, "version": {"const": "0.1.0"}, "time": {"type": "string", "format": "date-time"}, "modules": {"$ref": "#/components/schemas/Modules"}}},
+      "Modules": {
+        "type": "object",
+        "required": [
+          "time",
+          "weather",
+          "quote",
+          "almanac"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "time": {
+            "type": "boolean",
+            "description": "time 模块是否启用。"
+          },
+          "weather": {
+            "type": "boolean",
+            "description": "weather 模块是否启用。"
+          },
+          "quote": {
+            "type": "boolean",
+            "description": "quote 模块是否启用。"
+          },
+          "almanac": {
+            "const": false,
+            "description": "almanac 模块是否启用；v1 恒为 false。"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "name",
+          "name_en",
+          "version",
+          "time",
+          "modules"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "const": "昔枢",
+            "description": "服务中文名。"
+          },
+          "name_en": {
+            "const": "CyreneAPI",
+            "description": "服务英文名。"
+          },
+          "version": {
+            "const": "0.1.0",
+            "description": "语义化版本号。"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "当前时间，带 UTC 偏移的 RFC3339。"
+          },
+          "modules": {
+            "$ref": "#/components/schemas/Modules",
+            "description": "各模块开关状态。"
+          }
+        }
+      },
       "Time": {
-        "type": "object", "required": ["timestamp", "timestamp_ms", "iso", "timezone", "utc_offset_seconds", "week", "day_of_year", "is_weekend"], "additionalProperties": false,
-        "properties": {"timestamp": {"type": "integer", "description": "Unix 秒"}, "timestamp_ms": {"type": "integer"}, "iso": {"type": "string", "format": "date-time"}, "timezone": {"type": "string"}, "utc_offset_seconds": {"type": "integer"}, "week": {"type": "integer", "minimum": 1, "maximum": 53}, "day_of_year": {"type": "integer", "minimum": 1, "maximum": 366}, "is_weekend": {"type": "boolean"}}
+        "type": "object",
+        "required": [
+          "timestamp",
+          "timestamp_ms",
+          "iso",
+          "timezone",
+          "utc_offset_seconds",
+          "week",
+          "day_of_year",
+          "is_weekend"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "timestamp": {
+            "type": "integer",
+            "description": "Unix 时间戳（秒）。"
+          },
+          "timestamp_ms": {
+            "type": "integer",
+            "description": "Unix 时间戳（毫秒）。"
+          },
+          "iso": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 时间，带 UTC 偏移。"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "本次使用的 IANA 时区名。"
+          },
+          "utc_offset_seconds": {
+            "type": "integer",
+            "description": "当前 UTC 偏移，单位秒。"
+          },
+          "week": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 53,
+            "description": "ISO 周数，取值 1–53。"
+          },
+          "day_of_year": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 366,
+            "description": "年内第几天，取值 1–366。"
+          },
+          "is_weekend": {
+            "type": "boolean",
+            "description": "当天是否周末。"
+          }
+        }
       },
       "Place": {
-        "type": "object", "required": ["query", "standard_name", "location_key", "matched_by", "confidence", "latitude", "longitude"], "additionalProperties": false,
-        "properties": {"query": {"type": "string"}, "standard_name": {"type": "string"}, "location_key": {"type": "string", "pattern": "^weathercn:[0-9]+$"}, "matched_by": {"type": "string", "enum": ["exact", "pinyin", "prefix", "contains", "fuzzy", "upstream"]}, "confidence": {"type": "number", "enum": [1.0, 0.95, 0.85, 0.7, 0.6, 0.5]}, "latitude": {"type": "number", "minimum": -90, "maximum": 90}, "longitude": {"type": "number", "minimum": -180, "maximum": 180}}
+        "type": "object",
+        "required": [
+          "query",
+          "standard_name",
+          "location_key",
+          "matched_by",
+          "confidence",
+          "latitude",
+          "longitude"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "调用方传入的原始地名。"
+          },
+          "standard_name": {
+            "type": "string",
+            "description": "标准名，上级与自身用空格分隔。"
+          },
+          "location_key": {
+            "type": "string",
+            "pattern": "^weathercn:[0-9]+$",
+            "description": "小米天气站点编号，形如 weathercn:101044000。"
+          },
+          "matched_by": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "pinyin",
+              "prefix",
+              "contains",
+              "fuzzy",
+              "upstream"
+            ],
+            "description": "命中方式：exact 精确、pinyin 拼音或首字母、prefix 前缀、contains 包含、fuzzy 模糊、upstream 上游兜底。"
+          },
+          "confidence": {
+            "type": "number",
+            "enum": [
+              1.0,
+              0.95,
+              0.85,
+              0.7,
+              0.6,
+              0.5
+            ],
+            "description": "匹配置信度，1.0 最高、0.5 为上游兜底。"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "description": "纬度，单位度。"
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "description": "经度，单位度。"
+          }
+        }
       },
       "Current": {
-        "type": "object", "required": ["temperature", "feels_like", "humidity", "pressure", "weather_code", "weather_text", "wind_direction", "wind_speed", "uv_index", "pub_time"], "additionalProperties": false,
-        "properties": {"temperature": {"type": "number", "description": "摄氏度"}, "feels_like": {"type": ["number", "null"]}, "humidity": {"type": ["number", "null"], "description": "百分比"}, "pressure": {"type": ["number", "null"], "description": "hPa"}, "weather_code": {"type": "string"}, "weather_text": {"type": "string"}, "wind_direction": {"type": ["number", "null"], "description": "度"}, "wind_speed": {"type": ["number", "null"], "description": "km/h"}, "uv_index": {"type": ["string", "null"]}, "pub_time": {"type": "string", "format": "date-time"}}
+        "type": "object",
+        "required": [
+          "temperature",
+          "feels_like",
+          "humidity",
+          "pressure",
+          "weather_code",
+          "weather_text",
+          "wind_direction",
+          "wind_speed",
+          "uv_index",
+          "pub_time"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "temperature": {
+            "type": "number",
+            "description": "当前气温，摄氏度。"
+          },
+          "feels_like": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "体感温度，摄氏度；上游缺失为 null。"
+          },
+          "humidity": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "相对湿度，百分比；上游缺失为 null。"
+          },
+          "pressure": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "气压，百帕；上游缺失为 null。"
+          },
+          "weather_code": {
+            "type": "string",
+            "description": "上游天气码字符串。"
+          },
+          "weather_text": {
+            "type": "string",
+            "description": "天气码对应的中文文本，未知码为「未知」。"
+          },
+          "wind_direction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "风向，单位度；上游缺失为 null。"
+          },
+          "wind_speed": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "风速，单位千米每小时；上游缺失为 null。"
+          },
+          "uv_index": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "紫外线指数，保留上游字符串；缺失为 null。"
+          },
+          "pub_time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "上游发布时间，带偏移的 RFC3339。"
+          }
+        }
       },
       "Daily": {
-        "type": "object", "required": ["date", "temp_high", "temp_low", "sunrise", "sunset", "precip_probability", "aqi"], "additionalProperties": false,
-        "properties": {"date": {"type": "string", "format": "date"}, "temp_high": {"type": ["number", "null"]}, "temp_low": {"type": ["number", "null"]}, "sunrise": {"type": ["string", "null"], "format": "date-time"}, "sunset": {"type": ["string", "null"], "format": "date-time"}, "precip_probability": {"type": ["number", "null"]}, "aqi": {"type": ["number", "null"]}}
+        "type": "object",
+        "required": [
+          "date",
+          "temp_high",
+          "temp_low",
+          "sunrise",
+          "sunset",
+          "precip_probability",
+          "aqi"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "预报日期，格式 YYYY-MM-DD。"
+          },
+          "temp_high": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "最高气温，摄氏度；缺失为 null。"
+          },
+          "temp_low": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "最低气温，摄氏度；缺失为 null。"
+          },
+          "sunrise": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "日出时间，带偏移的 RFC3339；缺失为 null。"
+          },
+          "sunset": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "日落时间，带偏移的 RFC3339；缺失为 null。"
+          },
+          "precip_probability": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "降水概率，百分比；缺失为 null。"
+          },
+          "aqi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "空气质量指数；缺失为 null。"
+          }
+        }
       },
       "Weather": {
-        "type": "object", "required": ["place", "current", "daily", "fetched_at", "cached"], "additionalProperties": false,
-        "properties": {"place": {"$ref": "#/components/schemas/Place"}, "current": {"$ref": "#/components/schemas/Current"}, "daily": {"type": "array", "minItems": 1, "maxItems": 15, "items": {"$ref": "#/components/schemas/Daily"}}, "fetched_at": {"type": "string", "format": "date-time"}, "cached": {"type": "boolean"}, "raw": {"type": "object", "required": ["current", "forecastDaily", "aqi"], "properties": {"current": {"type": "object"}, "forecastDaily": {"type": "object"}, "aqi": {"type": ["object", "null"]}}}}
+        "type": "object",
+        "required": [
+          "place",
+          "current",
+          "daily",
+          "fetched_at",
+          "cached"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/Place",
+            "description": "地名解析结果。"
+          },
+          "current": {
+            "$ref": "#/components/schemas/Current",
+            "description": "当前实况。"
+          },
+          "daily": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 15,
+            "items": {
+              "$ref": "#/components/schemas/Daily"
+            },
+            "description": "逐日预报，条数等于请求的 days。"
+          },
+          "fetched_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "本份数据从上游取得的时刻，带偏移。"
+          },
+          "cached": {
+            "type": "boolean",
+            "description": "是否命中进程内缓存。"
+          },
+          "raw": {
+            "type": "object",
+            "required": [
+              "current",
+              "forecastDaily",
+              "aqi"
+            ],
+            "properties": {
+              "current": {
+                "type": "object"
+              },
+              "forecastDaily": {
+                "type": "object"
+              },
+              "aqi": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            },
+            "description": "上游原始片段；仅 raw=1 时返回。"
+          }
+        }
       },
       "Quote": {
-        "type": "object", "required": ["value", "from", "author", "category", "source"], "additionalProperties": false,
-        "properties": {"value": {"type": "string", "minLength": 1}, "from": {"type": "string"}, "author": {"type": "string"}, "category": {"type": "array", "items": {"type": "string"}}, "source": {"const": "CyreneAPI"}}
+        "type": "object",
+        "required": [
+          "value",
+          "from",
+          "author",
+          "category",
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "语录正文。"
+          },
+          "from": {
+            "type": "string",
+            "description": "出处，可能为空字符串。"
+          },
+          "author": {
+            "type": "string",
+            "description": "作者，可能为空字符串。"
+          },
+          "category": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "本次参与抽取的分类列表。"
+          },
+          "source": {
+            "const": "CyreneAPI",
+            "description": "数据来源标识，固定 CyreneAPI。"
+          },
+          "daily_uuid": {
+            "type": "string",
+            "description": "仅 daily=1 时返回的逐日标识：对「客户端 IP + 时区日期」做 HMAC-SHA256 得到，同一 IP 同一天恒定。"
+          }
+        }
+      },
+      "Base64": {
+        "type": "object",
+        "required": [
+          "mode",
+          "input_bytes",
+          "output_bytes",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "encode",
+              "decode"
+            ],
+            "description": "本次操作：encode 编码或 decode 解码。"
+          },
+          "input_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "输入文本的字节数。"
+          },
+          "output_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "输出文本的字节数。"
+          },
+          "text": {
+            "type": "string",
+            "description": "encode 时是 Base64 串，decode 时是 UTF-8 原文。"
+          }
+        }
+      },
+      "Hash": {
+        "type": "object",
+        "required": [
+          "algo",
+          "hex",
+          "input_bytes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "algo": {
+            "type": "string",
+            "enum": [
+              "md5",
+              "sha1",
+              "sha256"
+            ],
+            "description": "实际使用的算法：md5、sha1 或 sha256。"
+          },
+          "hex": {
+            "type": "string",
+            "pattern": "^[0-9a-f]+$",
+            "description": "小写十六进制摘要。"
+          },
+          "input_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "参与计算的字节数。"
+          }
+        }
+      },
+      "JsonConvert": {
+        "type": "object",
+        "required": [
+          "indent",
+          "input_bytes",
+          "output_bytes",
+          "json"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "indent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8,
+            "description": "实际使用的缩进空格数，0 表示已压缩。"
+          },
+          "input_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "输入 JSON 的字节数。"
+          },
+          "output_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "输出 JSON 的字节数。"
+          },
+          "json": {
+            "type": "string",
+            "description": "格式化或压缩后的 JSON 文本，键序保留。"
+          }
+        }
+      },
+      "TimeSide": {
+        "type": "object",
+        "required": [
+          "timezone",
+          "iso",
+          "offset",
+          "utc_offset_seconds",
+          "weekday",
+          "weekday_zh",
+          "date",
+          "local_time"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "description": "该侧的 IANA 时区名。"
+          },
+          "iso": {
+            "type": "string",
+            "format": "date-time",
+            "description": "该侧的本地时间，带 UTC 偏移的 RFC3339。"
+          },
+          "offset": {
+            "type": "string",
+            "pattern": "^[+-][0-9]{2}:[0-9]{2}$",
+            "description": "UTC 偏移，形如 +08:00。"
+          },
+          "utc_offset_seconds": {
+            "type": "integer",
+            "description": "UTC 偏移的秒数。"
+          },
+          "weekday": {
+            "type": "string",
+            "enum": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "description": "英文星期名。"
+          },
+          "weekday_zh": {
+            "type": "string",
+            "description": "中文星期名。"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "当地日期，格式 YYYY-MM-DD。"
+          },
+          "local_time": {
+            "type": "string",
+            "pattern": "^[0-9]{2}:[0-9]{2}:[0-9]{2}$",
+            "description": "当地时刻，格式 HH:MM:SS。"
+          }
+        }
+      },
+      "TimeConvert": {
+        "type": "object",
+        "required": [
+          "timestamp",
+          "from",
+          "to",
+          "same_offset"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "timestamp": {
+            "type": "integer",
+            "description": "换算时刻的 Unix 秒。"
+          },
+          "from": {
+            "$ref": "#/components/schemas/TimeSide",
+            "description": "起始时区一侧的本地时间。"
+          },
+          "to": {
+            "$ref": "#/components/schemas/TimeSide",
+            "description": "目标时区一侧的本地时间。"
+          },
+          "same_offset": {
+            "type": "boolean",
+            "description": "两侧当前 UTC 偏移是否相同。"
+          }
+        }
+      },
+      "DateDiff": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "unit",
+          "value",
+          "days",
+          "same_day",
+          "weekday_from",
+          "weekday_to"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "起始日期。"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "结束日期。"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "days",
+              "weeks",
+              "hours"
+            ],
+            "description": "实际使用的差值单位。"
+          },
+          "value": {
+            "type": "integer",
+            "description": "按 unit 换算后的整数差；weeks 为整天数除以 7 截断，可为负。"
+          },
+          "days": {
+            "type": "integer",
+            "description": "始终返回整天数，可为负。"
+          },
+          "same_day": {
+            "type": "boolean",
+            "description": "两端是否同一天。"
+          },
+          "weekday_from": {
+            "type": "string",
+            "description": "起始日期的英文星期名。"
+          },
+          "weekday_to": {
+            "type": "string",
+            "description": "结束日期的英文星期名。"
+          }
+        }
+      },
+      "RandomItem": {
+        "type": "object",
+        "required": [
+          "type",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "int",
+              "string",
+              "uuid"
+            ],
+            "description": "随机类型：int 整数、string 字符串、uuid UUID v4。"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "随机结果；type=int 时为整数，其余为字符串。"
+          }
+        }
+      },
+      "District": {
+        "type": "object",
+        "required": [
+          "query",
+          "standard_name",
+          "level",
+          "parent",
+          "location_key",
+          "latitude",
+          "longitude",
+          "aliases",
+          "pinyin",
+          "initials",
+          "matched_by",
+          "confidence"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "调用方传入的原始地名。"
+          },
+          "standard_name": {
+            "type": "string",
+            "description": "标准名，层级之间用空格分隔。"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "country",
+              "province",
+              "city",
+              "district",
+              "street"
+            ],
+            "description": "层级：country 国家、province 省级、city 市级、district 区县级、street 街道级。"
+          },
+          "parent": {
+            "type": "string",
+            "description": "上级行政区名称。"
+          },
+          "location_key": {
+            "type": "string",
+            "pattern": "^weathercn:[0-9]+$",
+            "description": "对应的天气站点编号。"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "description": "纬度，单位度。"
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "description": "经度，单位度。"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "可命中的别名列表。"
+          },
+          "pinyin": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "全拼列表。"
+          },
+          "initials": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "拼音首字母列表。"
+          },
+          "matched_by": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "pinyin",
+              "prefix",
+              "contains",
+              "fuzzy"
+            ],
+            "description": "命中方式：exact 精确、pinyin 拼音或首字母、prefix 前缀、contains 包含、fuzzy 模糊。"
+          },
+          "confidence": {
+            "type": "number",
+            "enum": [
+              1.0,
+              0.95,
+              0.85,
+              0.7,
+              0.6
+            ],
+            "description": "匹配置信度，1.0 最高、0.6 最低。"
+          }
+        }
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "time",
+      "description": "时间与时区：当前时间、时区换算"
+    },
+    {
+      "name": "weather",
+      "description": "天气：中国大陆城市天气与地名解析"
+    },
+    {
+      "name": "quote",
+      "description": "语录：随机语录与每日固定语录"
+    },
+    {
+      "name": "text",
+      "description": "文本工具：Base64 编解码、MD5/SHA 摘要"
+    },
+    {
+      "name": "convert",
+      "description": "转换：JSON 格式化压缩、文本转二维码"
+    },
+    {
+      "name": "misc",
+      "description": "杂项数据：日期差、随机数、行政区划、服务状态"
+    },
+    {
+      "name": "network",
+      "description": "网络工具（v1 预留，暂无接口）"
+    }
+  ]
 }

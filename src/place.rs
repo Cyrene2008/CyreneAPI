@@ -94,9 +94,17 @@ fn specific_first(a: &PlaceEntry, b: &PlaceEntry) -> Ordering {
 /// 纯函数：五级本地解析；不使用时钟、网络、日志或可变全局状态。
 /// 上游依赖由 PlaceResolver 单独注入，第六级可用 mock 完全离线测试。
 pub fn resolve_local(entries: &[PlaceEntry], query: &str) -> Option<PlaceMatch> {
+    resolve_local_filtered(entries, query, None)
+}
+
+/// 与 `resolve_local` 相同，但当 `level` 给定时只在该层级的条目里找。
+/// 用于 `/v1/district?level=` 这类「先定层级再匹配」的查询。
+pub fn resolve_local_filtered(entries: &[PlaceEntry], query: &str, level: Option<Level>) -> Option<PlaceMatch> {
     let queries = variants(query);
     if queries[0].is_empty() { return None; }
-    let candidates: Vec<_> = entries.iter().map(|entry| Candidate {
+    let candidates: Vec<_> = entries.iter()
+        .filter(|entry| level.is_none_or(|wanted| entry.level == wanted))
+        .map(|entry| Candidate {
         entry,
         names: std::iter::once(&entry.standard_name).chain(entry.aliases.iter()).map(|s| normalize(s)).collect(),
         pinyin: entry.pinyin.iter().map(|s| normalize(s)).collect(),
@@ -253,6 +261,18 @@ impl PlaceResolver {
     }
 
     pub fn local_count(&self) -> usize { self.local.len() }
+
+    /// 只查本地索引（含进程内上游写回的条目），绝不触发上游请求。
+    pub fn resolve_local_with_level(&self, query: &str, level: Option<Level>) -> Option<PlaceMatch> {
+        let mut entries = self.local.clone();
+        {
+            let now = Instant::now();
+            let mut dynamic = self.dynamic.lock().unwrap_or_else(|e| e.into_inner());
+            dynamic.retain(|(_, expires)| *expires > now);
+            entries.extend(dynamic.iter().map(|(entry, _)| entry.clone()));
+        }
+        resolve_local_filtered(&entries, query, level)
+    }
 
     pub async fn resolve(&self, query: &str) -> Result<PlaceMatch, ApiError> {
         let normalized = normalize(query);
