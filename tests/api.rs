@@ -1092,6 +1092,53 @@ async fn qrcode_tool_serves_svg_with_cache_header() {
 }
 
 #[tokio::test]
+async fn qrcode_theme_keeps_default_bytes_and_paints_cyrene_gradient() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let base = q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "320")]);
+
+    // 缺省与显式 theme=default 必须逐字节相同，且仍是原来的白底黑码。
+    let (status, headers, plain) = get_bytes(&format!("{url}/v1/image/qrcode?{base}")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    let explicit_query = q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "320"), ("theme", "default")]);
+    let (status, _, explicit) = get_bytes(&format!("{url}/v1/image/qrcode?{explicit_query}")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(plain, explicit, "theme 缺省与 theme=default 必须逐字节相同");
+    let svg = String::from_utf8(plain).expect("SVG 应是 UTF-8");
+    assert!(svg.contains("fill=\"#ffffff\""), "default 仍是白底：{svg}");
+    assert!(svg.contains("fill=\"#000000\""), "default 仍是黑码：{svg}");
+    assert!(!svg.contains("linearGradient"), "default 不应出现渐变：{svg}");
+    assert!(svg.contains("<path d=\"M4 4"), "default 应保留 4 模块静默区");
+    assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml; charset=utf-8");
+
+    // cyrene：<defs> 渐变 + 两个色标，背景铺满，码点深灰蓝，静默区不动。
+    let themed_query = q(&[("text", "https://api.cyrene.hk/v1/health"), ("size", "320"), ("theme", "cyrene")]);
+    let (status, headers, bytes) = get_bytes(&format!("{url}/v1/image/qrcode?{themed_query}")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml; charset=utf-8");
+    assert_eq!(headers[header::CACHE_CONTROL], "public, max-age=3600");
+    let themed = String::from_utf8(bytes).expect("SVG 应是 UTF-8");
+    assert!(
+        themed.contains("<defs><linearGradient id=\"cyrene\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">"),
+        "cyrene 应带从左到右的 linearGradient：{themed}"
+    );
+    for stop in ["<stop offset=\"0\" stop-color=\"#ff6ad9\"/>", "<stop offset=\"1\" stop-color=\"#72afec\"/>"] {
+        assert!(themed.contains(stop), "cyrene 缺少色标 {stop}：{themed}");
+    }
+    assert!(themed.contains("fill=\"url(#cyrene)\""), "背景应引用渐变：{themed}");
+    assert!(themed.contains("fill=\"#1b1b2f\""), "cyrene 码点应是深灰蓝：{themed}");
+    assert!(!themed.contains("#ffffff"), "cyrene 不应再有纯白背景：{themed}");
+    assert!(themed.contains("<path d=\"M4 4"), "cyrene 仍应保留 4 模块静默区");
+
+    // 非法 theme → 400，且 CORS 头照样在。
+    let bad_query = q(&[("text", "hi"), ("theme", "abc")]);
+    let (status, body, headers) = get_json(&format!("{url}/v1/image/qrcode?{bad_query}")).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"]["code"], "bad_request");
+    assert_eq!(headers[header::CONTENT_TYPE], "application/json; charset=utf-8");
+    assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+}
+
+#[tokio::test]
 async fn district_resolves_locally_and_filters_by_level() {
     let search = MockSearch::new(None);
     let url = serve(app(state_with(search.clone(), test_config()))).await;

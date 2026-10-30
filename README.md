@@ -4,7 +4,7 @@
 外加 Base64 / 哈希 / JSON / 时区换算 / 随机数 / 二维码几个**纯本地计算**的小工具。
 
 线上长期跑在 **https://api.cyrene.hk**，接口文档与落地页同在这个域名下，打开就能问；
-**不用注册、不用 API Key**，不写 cookie，也不会记住你是谁。
+**不用注册、不用 API Key**，服务本身不种登录态 cookie，也不会记住你是谁。
 
 Rust 单二进制 `xishu`，axum 0.8 + tokio，无数据库、无账号，**只读、无状态**。
 适合时钟页面、罗盘、点名器、脚本这类调用方。代码以 **GPL-3.0** 发布，
@@ -104,7 +104,7 @@ systemctl restart xishu
 | `/v1/quote`（非 `daily`） | `no-store`：每次都是随机句，任何中间层缓存（nginx / CF）都会让所有人 60 秒内拿到同一句 |
 | `/v1/quote?daily=1` | `private, max-age=600`：内容因 IP 而异，只允许调用方私有缓存 |
 | `/v1/weather` | `public, max-age=300`：天气 5 分钟内不会变，允许共享缓存 |
-| `/v1/image/qrcode` | `public, max-age=3600`：同一 `text`/`size` 输出恒定，幂等，可安全缓存 |
+| `/v1/image/qrcode` | `public, max-age=3600`：同一 `text`/`size`/`theme` 输出恒定，幂等，可安全缓存 |
 | 其余 API（`health`、`time`、`openapi.json`、`text`、`convert`、`misc`、`district`） | `no-store` |
 | 所有错误体（400/404/429/501/500） | `no-store`，与状态码无关 |
 
@@ -187,7 +187,7 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 | GET | `/v1/time/convert?from=&to=&at=` | 两地时区换算；`at` 为 RFC3339 或 Unix 秒，缺省当前时刻 |
 | GET | `/v1/misc/date-diff?from=&to=&unit=` | 日期差；`unit` 为 `days`/`weeks`/`hours` |
 | GET | `/v1/misc/random?type=&min=&max=&length=&count=` | 随机 int / string / uuid v4；`count` 1–20 |
-| GET | `/v1/image/qrcode?text=&size=&format=` | 二维码 SVG；`size` 128–1024；`text` ≤ 512 字节 |
+| GET | `/v1/image/qrcode?text=&size=&format=&theme=` | 二维码 SVG；`size` 128–1024；`text` ≤ 512 字节；`theme` 为 `default`（白底黑码，缺省）或 `cyrene`（桃粉到天蓝的渐变底） |
 | GET | `/v1/district?query=&level=` | 本地行政区划解析；`level` 可过滤层级；认不出 404 |
 | GET | `/v1/openapi.json` | 静态 OpenAPI 3.1 |
 | GET | `/api/v1/time` | 与 `/v1/time` **完全等价**（同一 handler，非 301） |
@@ -260,7 +260,7 @@ nginx 侧不再写任何 `Access-Control-*`，否则会出现两个 ACAO 头，�
 | `/v1/time/convert` | `from`（默认 `default_tz`）、`to`（必填）、`at`（可选） | `at` 支持 RFC3339 或 Unix 秒，缺省当前时刻；返回两侧的 `iso`/`offset`/`weekday`/`weekday_zh`/`date`/`local_time`，并给 `same_offset` |
 | `/v1/misc/date-diff` | `from`、`to`（必填，`YYYY-MM-DD`）、`unit`=`days`/`weeks`/`hours`（默认 `days`） | 按日历日计算，反向为负；`weeks` 为整天数除以 7 截断，`hours` 为整天数 ×24，并给 `same_day` 与两端星期 |
 | `/v1/misc/random` | `type`=`int`/`string`/`uuid`（默认 `int`）、`min`/`max`（int，默认 1–100 闭区间）、`length`（string，1–128，默认 16）、`count`=1–20 | 字符串为大小写字母+数字，`uuid` 为 v4；`count=1` 返回对象、`count>1` 返回数组，与 quote 一致 |
-| `/v1/image/qrcode` | `text`（必填，≤512 字节）、`size`=128–1024（默认 256）、`format`=`svg` | 返回 `Content-Type: image/svg+xml; charset=utf-8` 与 `Cache-Control: public, max-age=3600`；带 4 模块静默区，可直接用 `<img>` 引用；错误体仍是 JSON |
+| `/v1/image/qrcode` | `text`（必填，≤512 字节）、`size`=128–1024（默认 256）、`format`=`svg`、`theme`=`default`/`cyrene`（默认 `default`） | 返回 `Content-Type: image/svg+xml; charset=utf-8` 与 `Cache-Control: public, max-age=3600`；带 4 模块静默区，可直接用 `<img>` 引用；`theme=cyrene` 时背景是 `#ff6ad9` → `#72afec` 从左到右的渐变（SVG 里用 `<defs>` + `linearGradient`），码点用深灰蓝 `#1b1b2f`，照样能扫；错误体仍是 JSON |
 | `/v1/district` | `query`（必填，≤128 字）、`level`=`province`/`city`/`district`/`street`（可选） | 只查随二进制发布的 `data/places.jsonc`（五级匹配：精确/拼音/前缀/包含/模糊），返回标准名、层级、上级、`location_key`、经纬度、别名、拼音、首字母；认不出 404，**绝不走上游**；`no-store` |
 
 示例：
@@ -273,6 +273,7 @@ curl -s '127.0.0.1:9094/v1/time/convert?from=Asia/Shanghai&to=America/New_York&a
 curl -s '127.0.0.1:9094/v1/misc/date-diff?from=2026-01-01&to=2026-10-30&unit=days'
 curl -s '127.0.0.1:9094/v1/misc/random?type=uuid&count=2'
 curl -s '127.0.0.1:9094/v1/image/qrcode?text=hello&size=256' -o qr.svg
+curl -s '127.0.0.1:9094/v1/image/qrcode?text=hello&theme=cyrene' -o qr-cyrene.svg
 curl -s '127.0.0.1:9094/v1/district?query=%E5%8D%97%E5%B2%B8'
 ```
 
@@ -355,7 +356,7 @@ nginx 层（`nginx.conf` 的 http 块）另有一道 `limit_req`：
 ## 边界
 
 - **不保存班级/个人数据**：课程表、值日名单、作业、记事板等私事永不上服务端；
-  服务端没有数据库，不落库、不写 cookie、不区分用户，只读无状态。
+  服务端没有数据库，不落库、不种登录态 cookie、不区分用户，只读无状态。
 - 不记录调用方自由文本：原始地名只在 `debug` 级日志出现，其余请求信息不落日志。
 - 缓存与限流状态都在进程内存里，重启即清空；上游兜底地名不写盘。
 - 只回答「所有人都一样」的公共事实，不做账号、收藏、个性化。
@@ -364,7 +365,7 @@ nginx 层（`nginx.conf` 的 http 块）另有一道 `limit_req`：
 ## 测试与验收
 
 ```bash
-cargo test        # 单元 27 + 集成 30，全部离线
+cargo test        # 单元 27 + 集成 31，全部离线
 cargo build --release
 ```
 
@@ -383,7 +384,9 @@ CORS 另有两个用例：任意来源（API、错误体、落地页、`/assets/
 第一批本地工具各有独立用例：Base64 编解码与非法输入、hash 的已知向量（`abc` 的
 MD5/SHA-1/SHA-256）、JSON 格式化/压缩与行列号错误不回显原文、时区换算双向 ISO/偏移/星期与
 Unix 秒入参、日期差三种单位与负值、随机 int/string/uuid 形状与越界、二维码 SVG 的
-Content-Type/缓存头/512 字节边界，以及行政区划的命中、层级过滤与 404（并断言 mock 上游 0 次调用）。
+Content-Type/缓存头/512 字节边界（以及 `theme` 缺省与 `default` 逐字节一致、`cyrene` 的
+`linearGradient` 与两个色标、非法 `theme` 返回 400），以及行政区划的命中、层级过滤与 404
+（并断言 mock 上游 0 次调用）。
 另有限流用例逐条覆盖 8 个新接口的 429 与模块归属，以及 OpenAPI 的 tag 分组、中文标题/说明/
 参数/字段说明（兼容路径与主接口标题一致并注明等价）。`daily=1` 另有用例验证：同 IP 同日
 两次的 `daily_uuid` 与整句一致、换 IP 必换 uuid、`count>1` 共用同一 uuid、非 daily 不带该

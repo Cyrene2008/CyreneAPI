@@ -196,6 +196,32 @@ PREFLIGHT_STATUS="$(printf '%s\n' "$PREFLIGHT" | tail -1)"
 if [ "$PREFLIGHT_STATUS" = "204" ]; then ok 'OPTIONS 预检返回 204'; else bad "OPTIONS 预检期望 204，实际 ${PREFLIGHT_STATUS:-<空>}"; fi
 if printf '%s\n' "$PREFLIGHT" | grep -qi '^access-control-allow-origin: \*'; then ok '预检带 ACAO *'; else bad '预检缺少 ACAO *'; fi
 
+# ---------------------------------------------------------------- 9. 二维码主题
+section '9. GET /v1/image/qrcode（默认白底 / theme=cyrene 渐变）'
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'size=256'
+expect_status 200 '二维码（缺省 theme）返回 200'
+expect_module image
+if [ "$CACHE" = "public, max-age=3600" ]; then ok 'Cache-Control = public, max-age=3600'; else bad "Cache-Control 期望 public, max-age=3600，实际 ${CACHE:-<空>}"; fi
+if [[ "$BODY" == *"fill=\"#ffffff\""* && "$BODY" != *"linearGradient"* ]]; then
+  ok '缺省仍是白底黑码，不含 linearGradient'
+else
+  bad '缺省 theme 应保持白底黑码且不含 linearGradient'
+fi
+
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'size=256' --data-urlencode 'theme=cyrene'
+expect_status 200 '二维码 theme=cyrene 返回 200'
+expect_module image
+if [[ "$BODY" == *"<linearGradient"* && "$BODY" == *"#ff6ad9"* && "$BODY" == *"#72afec"* ]]; then
+  ok 'theme=cyrene 带 linearGradient 与 #ff6ad9 / #72afec 两个色标'
+else
+  bad 'theme=cyrene 缺少 linearGradient 或色标'
+fi
+
+req '/v1/image/qrcode' --data-urlencode 'text=hello' --data-urlencode 'theme=abc'
+expect_status 400 '非法 theme 返回 400'
+expect_module image
+expect_jq 'error.code = bad_request' '.error.code == "bad_request"'
+
 # ---------------------------------------------------------------- 汇总
 printf '\n----------------------------------------\n'
 printf '通过 %d 条，失败 %d 条\n' "$PASS" "$FAIL"

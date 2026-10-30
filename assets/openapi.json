@@ -907,11 +907,25 @@
             },
             "description": "输出格式，目前仅支持 svg，缺省 svg。",
             "example": "svg"
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "default",
+                "cyrene"
+              ],
+              "default": "default"
+            },
+            "description": "配色。缺省 default 为白底黑码，输出与旧版一致；cyrene 会铺上桃粉（#ff6ad9）到天蓝（#72afec）的从左到右渐变底，码点改用深灰蓝，码点四周仍留 4 个模块的静默区。",
+            "example": "cyrene"
           }
         ],
         "responses": {
           "200": {
-            "description": "二维码 SVG",
+            "description": "二维码 SVG；theme=cyrene 时带 `<defs>` 里的 linearGradient 渐变底。",
             "headers": {
               "X-Xishu-Module": {
                 "schema": {
@@ -1812,11 +1826,25 @@
             },
             "description": "输出格式，目前仅支持 svg，缺省 svg。",
             "example": "svg"
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "default",
+                "cyrene"
+              ],
+              "default": "default"
+            },
+            "description": "配色。缺省 default 为白底黑码，输出与旧版一致；cyrene 会铺上桃粉（#ff6ad9）到天蓝（#72afec）的从左到右渐变底，码点改用深灰蓝，码点四周仍留 4 个模块的静默区。",
+            "example": "cyrene"
           }
         ],
         "responses": {
           "200": {
-            "description": "二维码 SVG",
+            "description": "二维码 SVG；theme=cyrene 时带 `<defs>` 里的 linearGradient 渐变底。",
             "headers": {
               "X-Xishu-Module": {
                 "schema": {
