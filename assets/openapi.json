@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "昔枢 CyreneAPI",
-    "version": "0.1.0",
+    "version": "26.0.0",
     "description": "只读公共事实 API：时间、天气、语录与本地小工具；无状态、无账号、不保存任何个人数据，所有工具类接口都在服务端本地计算。",
     "license": {
       "name": "GPL-3.0-only",
@@ -3082,7 +3082,7 @@
             "description": "服务英文名。"
           },
           "version": {
-            "const": "0.1.0",
+            "const": "26.0.0",
             "description": "语义化版本号。"
           },
           "time": {

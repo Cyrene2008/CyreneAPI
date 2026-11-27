@@ -41,7 +41,7 @@ impl AppState {
         };
         let timeout = Duration::from_secs(config.weather.timeout_seconds);
         let client = reqwest::Client::builder().use_rustls_tls().timeout(timeout).connect_timeout(timeout)
-            .user_agent("CyreneAPI/0.1.0").build()?;
+            .user_agent(concat!("CyreneAPI/", env!("CARGO_PKG_VERSION"))).build()?;
         let search = search.unwrap_or_else(|| Arc::new(XiaomiSearch::new(client.clone(), config.weather.app_key.clone(), config.weather.sign.clone())));
         Ok(Arc::new(Self {
             timezone,

@@ -1,6 +1,6 @@
 [package]
 name = "cyrene-api"
-version = "0.1.0"
+version = "26.0.0"
 edition = "2021"
 description = "昔枢 CyreneAPI：公共时间、天气、语录与地名解析"
 license = "GPL-3.0-only"
