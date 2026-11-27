@@ -24,6 +24,20 @@ pub struct Quote {
 pub type Catalog = BTreeMap<String, Vec<Quote>>;
 
 #[derive(Serialize)]
+pub struct QuoteCategoriesResponse {
+    categories: Vec<String>,
+    counts: BTreeMap<String, usize>,
+    total: usize,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum QuoteCountResponse {
+    All { total: usize, categories: BTreeMap<String, usize> },
+    One { category: String, count: usize },
+}
+
+#[derive(Serialize)]
 pub struct QuoteResponse {
     value: String,
     from: String,
@@ -104,7 +118,7 @@ pub async fn get(
     let mut categories = params.categories();
     if categories.is_empty() { categories = state.quotes.keys().cloned().collect(); }
     if categories.iter().any(|category| !state.quotes.contains_key(category)) {
-        return Err(ApiError::NotFound("语录分类不存在", "请使用 data/quotes.jsonc 中的分类"));
+        return Err(ApiError::NotFound("语录分类不存在", "请使用 /v1/quote/categories 中的分类"));
     }
     let pool: Vec<&Quote> = categories.iter().flat_map(|category| state.quotes[category].iter()).collect();
     if pool.is_empty() { return Err(ApiError::NotFound("没有可用的语录", "请检查公开语录数据")); }
@@ -162,12 +176,59 @@ pub async fn get(
     Ok(response)
 }
 
+fn category_counts(catalog: &Catalog) -> BTreeMap<String, usize> {
+    catalog.iter().map(|(category, quotes)| (category.clone(), quotes.len())).collect()
+}
+
+pub async fn categories(State(state): State<Arc<AppState>>) -> Result<Json<QuoteCategoriesResponse>, ApiError> {
+    enabled(&state, "quote")?;
+    let counts = category_counts(&state.quotes);
+    let total: usize = counts.values().sum();
+    Ok(Json(QuoteCategoriesResponse { categories: counts.keys().cloned().collect(), counts, total }))
+}
+
+pub async fn count(State(state): State<Arc<AppState>>, RawQuery(raw): RawQuery) -> Result<Json<QuoteCountResponse>, ApiError> {
+    enabled(&state, "quote")?;
+    let params = Params::new(raw.as_deref());
+    let requested = params.one("category")?;
+    let counts = category_counts(&state.quotes);
+    let total: usize = counts.values().sum();
+    match requested {
+        None => Ok(Json(QuoteCountResponse::All { total, categories: counts })),
+        Some(category) => {
+            if category.contains(',') {
+                return Err(ApiError::BadRequest("一次只能查询一个分类", "分类计数不支持逗号分隔"));
+            }
+            let count = counts.get(category).copied().ok_or_else(|| {
+                ApiError::NotFound("语录分类不存在", "请使用 /v1/quote/categories 中的分类")
+            })?;
+            Ok(Json(QuoteCountResponse::One { category: category.to_string(), count }))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn ip(address: &str) -> IpAddr {
         address.parse().unwrap()
+    }
+
+    #[test]
+    fn category_counts_match_catalog_lengths() {
+        let mut catalog = Catalog::new();
+        catalog.insert("崩铁".to_string(), vec![
+            Quote { value: "a".into(), from: String::new(), author: String::new() },
+            Quote { value: "b".into(), from: String::new(), author: String::new() },
+        ]);
+        catalog.insert("英语".to_string(), vec![
+            Quote { value: "c".into(), from: String::new(), author: String::new() },
+        ]);
+        let counts = category_counts(&catalog);
+        assert_eq!(counts["崩铁"], 2);
+        assert_eq!(counts["英语"], 1);
+        assert_eq!(counts.values().sum::<usize>(), 3);
     }
 
     #[test]

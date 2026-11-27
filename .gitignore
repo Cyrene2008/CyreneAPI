@@ -14,3 +14,7 @@
 __pycache__/
 *.pyc
 .venv/
+
+# 私有语录数据（部署时放到二进制旁，不提交）
+/data/quotes.jsonc
+

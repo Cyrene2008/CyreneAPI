@@ -25,6 +25,8 @@ pub fn app(state: Arc<AppState>) -> Router {
         .route("/v1/time", get(time::get))
         .route("/v1/weather", get(weather::get))
         .route("/v1/quote", get(quote::get))
+        .route("/v1/quote/categories", get(quote::categories))
+        .route("/v1/quote/count", get(quote::count))
         .route("/v1/almanac", get(almanac::get))
         .route("/v1/openapi.json", get(openapi))
         // 第一批本地工具：纯计算，无上游。
@@ -44,6 +46,8 @@ pub fn app(state: Arc<AppState>) -> Router {
         .route("/api/v1/time", get(time::get))
         .route("/api/v1/weather", get(weather::get))
         .route("/api/v1/quote", get(quote::get))
+        .route("/api/v1/quote/categories", get(quote::categories))
+        .route("/api/v1/quote/count", get(quote::count))
         .route("/api/v1/almanac", get(almanac::get))
         .route("/api/v1/text/base64", get(text::base64))
         .route("/api/v1/text/hash", get(text::hash))
@@ -113,7 +117,9 @@ fn module_for(path: &str) -> &'static str {
         "/v1/health" => "health",
         "/v1/time" | "/api/v1/time" => "time",
         "/v1/weather" | "/api/v1/weather" => "weather",
-        "/v1/quote" | "/api/v1/quote" => "quote",
+        "/v1/quote" | "/api/v1/quote"
+        | "/v1/quote/categories" | "/api/v1/quote/categories"
+        | "/v1/quote/count" | "/api/v1/quote/count" => "quote",
         "/v1/almanac" | "/api/v1/almanac" => "almanac",
         "/v1/openapi.json" => "openapi",
         // 本地工具按工具类别分桶；/api/v1 兼容路径与 /v1 共用同一个桶。

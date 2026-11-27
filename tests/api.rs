@@ -70,7 +70,8 @@ impl PlaceSearch for MockSearch {
 }
 
 fn state_with(search: Arc<dyn PlaceSearch>, config: Config) -> Arc<AppState> {
-    AppState::load_with_search(&base(), config, search).expect("测试用 AppState 应能加载")
+    let dir = temp_base();
+    AppState::load_with_search(dir.path(), config, search).expect("测试用 AppState 应能加载")
 }
 
 /// 监听随机端口并把 app 挂上去，返回 base URL。
@@ -384,10 +385,10 @@ fn temp_base() -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("创建临时目录");
     let data = dir.path().join("data");
     std::fs::create_dir_all(&data).unwrap();
-    for file in ["places.jsonc", "quotes.jsonc"] {
-        std::fs::copy(base().join("data").join(file), data.join(file))
-            .unwrap_or_else(|e| panic!("拷贝 data/{file} 失败：{e}"));
-    }
+    std::fs::copy(base().join("data").join("places.jsonc"), data.join("places.jsonc"))
+        .unwrap_or_else(|e| panic!("拷贝 data/places.jsonc 失败：{e}"));
+    std::fs::copy(base().join("data").join("quotes.example.jsonc"), data.join("quotes.jsonc"))
+        .unwrap_or_else(|e| panic!("拷贝 data/quotes.example.jsonc 失败：{e}"));
     dir
 }
 
@@ -541,6 +542,44 @@ async fn compat_quote_path_matches_v1() {
 
     // 不存在的分类 → 404 not_found。
     let (status, body, _) = get_json(&format!("{url}/v1/quote?category=不存在")).await;
+    assert_eq!(status, reqwest::StatusCode::NOT_FOUND);
+    assert_eq!(body["error"]["code"], "not_found");
+}
+
+#[tokio::test]
+async fn quote_metadata_matches_catalog() {
+    let state = state_with(MockSearch::new(None), test_config());
+    let expected: Vec<String> = state.quotes.keys().cloned().collect();
+    let expected_json = serde_json::json!(&expected);
+    let total: usize = state.quotes.values().map(Vec::len).sum();
+    let url = serve(app(state.clone())).await;
+
+    let (status, categories_body, headers) = get_json(&format!("{url}/v1/quote/categories")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(headers["x-xishu-module"], "quote");
+    assert_eq!(categories_body["categories"], expected_json);
+    assert_eq!(categories_body["total"].as_u64().unwrap() as usize, total);
+    for category in &expected {
+        let count = state.quotes.get(category).unwrap().len();
+        assert_eq!(categories_body["counts"][category.as_str()].as_u64().unwrap() as usize, count);
+    }
+
+    let (status, count_body, _) = get_json(&format!("{url}/v1/quote/count")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(count_body["total"].as_u64().unwrap() as usize, total);
+    assert_eq!(count_body["categories"][expected[0].as_str()].as_u64().unwrap() as usize, state.quotes[&expected[0]].len());
+
+    let query = q(&[("category", expected[0].as_str())]);
+    let (status, one_body, _) = get_json(&format!("{url}/v1/quote/count?{query}")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(one_body["category"].as_str().unwrap(), expected[0]);
+    assert_eq!(one_body["count"].as_u64().unwrap() as usize, state.quotes[&expected[0]].len());
+
+    let (status, compat_categories, _) = get_json(&format!("{url}/api/v1/quote/categories")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(compat_categories, categories_body);
+
+    let (status, body, _) = get_json(&format!("{url}/v1/quote/count?category=不存在")).await;
     assert_eq!(status, reqwest::StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "not_found");
 }

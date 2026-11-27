@@ -311,6 +311,164 @@
         "description": "从语录库随机抽取；daily=1 时按「客户端 IP + 请求时区的当天日期」用 HMAC-SHA256 生成固定的 daily_uuid，并据此取句，同一天同一 IP 结果不变；count=1 返回对象，count>1 返回数组。"
       }
     },
+    "/v1/quote/categories": {
+      "get": {
+        "tags": [
+          "quote"
+        ],
+        "operationId": "quoteCategories",
+        "summary": "语录分类",
+        "description": "返回当前语录库的分类、各分类条数与总数；分类来自服务端私有语录数据。",
+        "responses": {
+          "200": {
+            "description": "分类、计数与总数",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "quote"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "categories",
+                    "counts",
+                    "total"
+                  ],
+                  "properties": {
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          }
+        }
+      }
+    },
+    "/v1/quote/count": {
+      "get": {
+        "tags": [
+          "quote"
+        ],
+        "operationId": "quoteCount",
+        "summary": "语录数量",
+        "description": "返回全部分类计数与总数；传 category 时只返回该分类的条数；分类来自私有语录数据。",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "单个分类名；缺省返回全部分类计数与总数。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "全部分类计数，或指定分类的条数",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "quote"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "categories"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "categories": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "category",
+                        "count"
+                      ],
+                      "properties": {
+                        "category": {
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          }
+        }
+      }
+    },
     "/v1/almanac": {
       "get": {
         "tags": [

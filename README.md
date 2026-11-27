@@ -25,7 +25,8 @@ CyreneAPI/
 ├── www/                       # 落地页构建产物（不入库，由前端仓库构建后拷入）
 ├── data/
 │   ├── places.jsonc           # 地名索引（必需；缺失则启动失败）
-│   └── quotes.jsonc           # 语录库（缺失则 quote 模块自动关闭）
+│   ├── quotes.example.jsonc   # 公开的最小示例，供本地开发与测试
+│   └── quotes.jsonc           # 私有语录库（不提交；缺失则 quote 模块自动关闭）
 ├── src/                       # config / error / cache / ratelimit / place / state / web / modules
 ├── scripts/
 │   ├── gen_places.py          # 从小米公开接口抓取并生成 data/places.jsonc
@@ -56,7 +57,7 @@ cp -r data /opt/xishu/data
 
 - `config.json` 不存在时会用内置默认值生成一份再启动（`listen` 即 `127.0.0.1:9094`）。
 - `data/places.jsonc` 缺失、为空、格式错误或含非大陆站点 → **启动失败**并打印具体原因。
-- `data/quotes.jsonc` 缺失 → quote 模块自动置 false，不阻塞启动。
+- `data/quotes.jsonc` 是私有数据，不提交到仓库；仓库只带 `quotes.example.jsonc`。缺失 → quote 模块自动置 false，不阻塞启动。部署时把最新文件放到二进制旁的 `data/quotes.jsonc`。
 
 systemd（详见 `scripts/xishu.service`）：
 
@@ -182,6 +183,8 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 | GET | `/v1/time?tz=` | 当前时间（秒/毫秒/ISO/时区/偏移/ISO 周/年内第几天/是否周末）；`no-store` |
 | GET | `/v1/weather?place=&days=&raw=` | 地名解析 + 天气；`days` 1–15 默认 5；缓存 `public, max-age=300` |
 | GET | `/v1/quote?category=&count=&daily=&tz=` | 语录；`count` 1–10 默认 1；`category` 可重复或逗号分隔；非 daily 为 `no-store`（随机句不能被中间层缓存），`daily=1` 时 `private, max-age=600` 并多一个 `daily_uuid` |
+| GET | `/v1/quote/categories` | 分类列表、各分类条数与总数；分类来自私有语录数据 |
+| GET | `/v1/quote/count?category=` | 缺省返回全部分类计数与总数；给 `category` 时返回该分类条数 |
 | GET | `/v1/almanac?date=&tz=` | 农历黄历：农历日期、干支、生肖、当前节气、节日与当日宜忌；`date` 缺省为配置时区的当天；缓存 `public, max-age=3600` |
 | GET | `/v1/text/base64?mode=&text=` | Base64 编解码；`mode` 默认 `encode`；解码非法 400 |
 | GET | `/v1/text/hash?algo=&text=` | MD5/SHA-1/SHA-256，小写十六进制；`algo` 默认 `sha256` |
@@ -198,7 +201,7 @@ application/json; charset=utf-8`、`Cache-Control: no-store`），既不会 pani
 | GET | `/v1/openapi.json` | 静态 OpenAPI 3.1 |
 | GET | `/api/v1/time` | 与 `/v1/time` **完全等价**（同一 handler，非 301） |
 | GET | `/api/v1/weather` | 同上 |
-| GET | `/api/v1/quote` | 同上 |
+| GET | `/api/v1/quote`、`/api/v1/quote/categories`、`/api/v1/quote/count` | 同上 |
 | GET | `/api/v1/almanac` | 同上 |
 | GET | `/api/v1/text/base64`、`/api/v1/text/hash`、`/api/v1/text/count` | 同上 |
 | GET | `/api/v1/convert/json`、`/api/v1/convert/units`、`/api/v1/color` | 同上 |
@@ -321,7 +324,7 @@ curl -s '127.0.0.1:9094/v1/pinyin?text=%E5%8D%97%E5%B2%B8%E5%8C%BA&style=initial
 | --- | --- | --- | --- |
 | `time` | `/v1/time`、`/api/v1/time`、`/v1/time/convert`、`/api/v1/time/convert` | 60 | 时钟类客户端会定时打，给最宽；时区换算共用这个桶 |
 | `weather` | `/v1/weather`、`/api/v1/weather` | 20 | 上游有缓存，按地名+天数分键 |
-| `quote` | `/v1/quote`、`/api/v1/quote` | 10 | 最贵、最容易被刷；兼容路径共用同一个桶 |
+| `quote` | `/v1/quote`、`/api/v1/quote`、`/v1/quote/categories`、`/v1/quote/count`（含 `/api/v1` 别名） | 10 | 最贵、最容易被刷；兼容路径共用同一个桶 |
 | `text` | `/v1/text/base64`、`/v1/text/hash`、`/v1/text/count`（含 `/api/v1` 别名） | 30 | 纯本地计算，按 default 档 |
 | `pinyin` | `/v1/pinyin`（含 `/api/v1` 别名） | 30 | 查字典纯本地，单独分档 |
 | `convert` | `/v1/convert/json`、`/v1/convert/units`（含 `/api/v1` 别名） | 30 | 纯本地计算，按 default 档 |
@@ -382,8 +385,8 @@ nginx 层（`nginx.conf` 的 http 块）另有一道 `limit_req`：
   字符串，文本用内置 0–30 映射表，未知码回「未知」。真实上游响应样例在
   `tests/fixtures/xiaomi_weather.json`，测试用它做 mock 上游，不访问外网。
 
-- **语录 `data/quotes.jsonc`**：沿用既有的样例结构（分类 → 语录数组），
-  支持 JSONC 注释与尾逗号，空 `value` 的条目加载时会被丢弃。
+- **语录 `data/quotes.jsonc`**：私有部署数据，不提交；仓库只带 `quotes.example.jsonc`。
+  沿用既有的样例结构（分类 → 语录数组），支持 JSONC 注释与尾逗号，空 `value` 的条目加载时会被丢弃。
   `daily=1` 用 `daily_seed_salt` 作 HMAC 密钥，按「客户端 IP + 时区日期」生成 `daily_uuid`
   再据此取句：同一天同一 IP 恒定，不落库也不保存 IP。
 

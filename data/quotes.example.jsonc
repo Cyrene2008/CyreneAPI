@@ -1,0 +1,18 @@
+{
+  "崩铁": [
+    { "value": "愿此行，终抵群星。", "author": "开拓者", "from": "HSR" },
+    { "value": "以爱为始的故事，也一定以爱为终。", "author": "昔涟", "from": "HSR" }
+  ],
+  "英语": [
+    { "value": "The past can hurt. But you can either run from it or learn from it.", "author": "Rafiki", "from": "The Lion King" },
+    { "value": "Make hay while the sun shines.", "author": "English Proverb", "from": "" }
+  ],
+  "名人名言": [
+    { "value": "有两样东西，越是持久地思考，心中就越是充满赞叹和敬畏。", "author": "康德", "from": "《实践理性批判》" },
+    { "value": "人生最大的幸福，是确信有人爱我们。", "author": "雨果", "from": "《悲惨世界》" }
+  ],
+  "人民日报": [
+    { "value": "先做人，其次做艺术家。", "author": "傅雷", "from": "《傅雷家书》" },
+    { "value": "世情看冷暖，人面逐高低。", "author": "俗语", "from": "" }
+  ]
+}
