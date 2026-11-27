@@ -24,6 +24,13 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if generated { tracing::info!("已生成默认 config.json"); }
     let address: SocketAddr = config.listen.parse()?;
     let state = AppState::load(base, config)?;
+    let _data_watcher = match cyrene_api::data_watch::spawn(state.clone(), base.join("data")) {
+        Ok(watcher) => Some(watcher),
+        Err(error) => {
+            tracing::warn!(%error, "无法启用 data/ 热重载，修改数据后仍需重启");
+            None
+        }
+    };
     let listener = TcpListener::bind(address).await
         .map_err(|e| format!("无法监听 {address}：{e}"))?;
     tracing::info!(listen = %listener.local_addr()?, places = state.places.local_count(), "昔枢 CyreneAPI 已启动");

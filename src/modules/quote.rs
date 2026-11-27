@@ -112,15 +112,16 @@ pub async fn get(
     RawQuery(raw): RawQuery,
 ) -> Result<Response, ApiError> {
     enabled(&state, "quote")?;
+    let catalog = state.quotes.read().unwrap_or_else(|error| error.into_inner());
     let params = Params::new(raw.as_deref());
     let count = params.number("count", 1, 1, 10, "count 应为 1–10")?;
     let daily = params.flag("daily")?;
     let mut categories = params.categories();
-    if categories.is_empty() { categories = state.quotes.keys().cloned().collect(); }
-    if categories.iter().any(|category| !state.quotes.contains_key(category)) {
+    if categories.is_empty() { categories = catalog.keys().cloned().collect(); }
+    if categories.iter().any(|category| !catalog.contains_key(category)) {
         return Err(ApiError::NotFound("语录分类不存在", "请使用 /v1/quote/categories 中的分类"));
     }
-    let pool: Vec<&Quote> = categories.iter().flat_map(|category| state.quotes[category].iter()).collect();
+    let pool: Vec<&Quote> = categories.iter().flat_map(|category| catalog[category].iter()).collect();
     if pool.is_empty() { return Err(ApiError::NotFound("没有可用的语录", "请检查公开语录数据")); }
 
     // daily=1 的日期按请求时区的自然日算（缺省 default_tz），同一个 IP 当天不变。
@@ -182,16 +183,18 @@ fn category_counts(catalog: &Catalog) -> BTreeMap<String, usize> {
 
 pub async fn categories(State(state): State<Arc<AppState>>) -> Result<Json<QuoteCategoriesResponse>, ApiError> {
     enabled(&state, "quote")?;
-    let counts = category_counts(&state.quotes);
+    let catalog = state.quotes.read().unwrap_or_else(|error| error.into_inner());
+    let counts = category_counts(&catalog);
     let total: usize = counts.values().sum();
     Ok(Json(QuoteCategoriesResponse { categories: counts.keys().cloned().collect(), counts, total }))
 }
 
 pub async fn count(State(state): State<Arc<AppState>>, RawQuery(raw): RawQuery) -> Result<Json<QuoteCountResponse>, ApiError> {
     enabled(&state, "quote")?;
+    let catalog = state.quotes.read().unwrap_or_else(|error| error.into_inner());
     let params = Params::new(raw.as_deref());
     let requested = params.one("category")?;
-    let counts = category_counts(&state.quotes);
+    let counts = category_counts(&catalog);
     let total: usize = counts.values().sum();
     match requested {
         None => Ok(Json(QuoteCountResponse::All { total, categories: counts })),

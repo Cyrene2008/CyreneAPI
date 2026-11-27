@@ -1,4 +1,4 @@
-use std::{cmp::Ordering, fs, path::Path, sync::{Arc, Mutex}, time::{Duration, Instant}};
+use std::{cmp::Ordering, fs, path::Path, sync::{Arc, Mutex, RwLock}, time::{Duration, Instant}};
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -249,7 +249,7 @@ impl PlaceSearch for XiaomiSearch {
 }
 
 pub struct PlaceResolver {
-    local: Vec<PlaceEntry>,
+    local: RwLock<Vec<PlaceEntry>>,
     dynamic: Mutex<Vec<(PlaceEntry, Instant)>>,
     search: Arc<dyn PlaceSearch>,
     ttl: Duration,
@@ -257,14 +257,22 @@ pub struct PlaceResolver {
 
 impl PlaceResolver {
     pub fn new(entries: Vec<PlaceEntry>, search: Arc<dyn PlaceSearch>, ttl: Duration) -> Self {
-        Self { local: entries, dynamic: Mutex::new(Vec::new()), search, ttl }
+        Self { local: RwLock::new(entries), dynamic: Mutex::new(Vec::new()), search, ttl }
     }
 
-    pub fn local_count(&self) -> usize { self.local.len() }
+    pub fn local_count(&self) -> usize {
+        self.local.read().map(|entries| entries.len()).unwrap_or(0)
+    }
+
+    /// 热重载地名索引：替换本地数据并清空动态缓存。
+    pub fn reload(&self, entries: Vec<PlaceEntry>) {
+        *self.local.write().unwrap_or_else(|error| error.into_inner()) = entries;
+        self.dynamic.lock().unwrap_or_else(|error| error.into_inner()).clear();
+    }
 
     /// 只查本地索引（含进程内上游写回的条目），绝不触发上游请求。
     pub fn resolve_local_with_level(&self, query: &str, level: Option<Level>) -> Option<PlaceMatch> {
-        let mut entries = self.local.clone();
+        let mut entries = self.local.read().unwrap_or_else(|error| error.into_inner()).clone();
         {
             let now = Instant::now();
             let mut dynamic = self.dynamic.lock().unwrap_or_else(|e| e.into_inner());
@@ -286,7 +294,7 @@ impl PlaceResolver {
             return Err(ApiError::NotFound("仅支持中国大陆地点", "港澳台与海外地点不提供天气兜底"));
         }
         tracing::debug!(place = query, "解析公开地名");
-        let mut entries = self.local.clone();
+        let mut entries = self.local.read().unwrap_or_else(|error| error.into_inner()).clone();
         {
             let now = Instant::now();
             let mut dynamic = self.dynamic.lock().unwrap_or_else(|e| e.into_inner());

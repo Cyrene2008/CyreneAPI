@@ -27,6 +27,7 @@ chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10"
 rand = "0.9"
 async-trait = "0.1"
+notify = "8"
 url = "2"
 tower-http = { version = "0.6", features = ["fs"] }
 base64 = "0.22"

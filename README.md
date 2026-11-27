@@ -58,6 +58,7 @@ cp -r data /opt/xishu/data
 - `config.json` 不存在时会用内置默认值生成一份再启动（`listen` 即 `127.0.0.1:9094`）。
 - `data/places.jsonc` 缺失、为空、格式错误或含非大陆站点 → **启动失败**并打印具体原因。
 - `data/quotes.jsonc` 是私有数据，不提交到仓库；仓库只带 `quotes.example.jsonc`。缺失 → quote 模块自动置 false，不阻塞启动。部署时把最新文件放到二进制旁的 `data/quotes.jsonc`。
+- `data/quotes.jsonc` 与 `data/places.jsonc` 支持热重载：保存后自动重新加载，无需重启；解析失败会保留旧数据并在日志里报错。
 
 systemd（详见 `scripts/xishu.service`）：
 

@@ -1,4 +1,4 @@
-use std::{path::{Path, PathBuf}, sync::Arc, time::Duration};
+use std::{path::{Path, PathBuf}, sync::{Arc, RwLock}, time::Duration};
 
 use chrono_tz::Tz;
 
@@ -11,7 +11,7 @@ pub struct AppState {
     pub timezone: Tz,
     pub places: PlaceResolver,
     pub weather_cache: Cache<String, WeatherPayload>,
-    pub quotes: Catalog,
+    pub quotes: RwLock<Catalog>,
     pub ratelimit: RateLimiter,
     pub client: reqwest::Client,
     /// 落地页根目录：二进制同目录的 `www/`，允许不存在。
@@ -47,7 +47,7 @@ impl AppState {
             timezone,
             places: PlaceResolver::new(entries, search, Duration::from_secs(config.cache_ttl_seconds.place)),
             weather_cache: Cache::new(Duration::from_secs(config.weather.cache_ttl_seconds)),
-            quotes, ratelimit: RateLimiter::new(&config.ratelimit), client, config,
+            quotes: RwLock::new(quotes), ratelimit: RateLimiter::new(&config.ratelimit), client, config,
             // 落地页与 config.json、data/ 一样按二进制目录定位，缺失不报错。
             web_root: base.join("www"),
         }))

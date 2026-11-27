@@ -498,7 +498,7 @@ async fn api_stays_untouched_with_or_without_landing_page() {
 async fn compat_quote_path_matches_v1() {
     let state = state_with(MockSearch::new(None), test_config());
     // 分类不硬编码：语录数据换成别的分类集合时，用例自动跟随数据里的前两个分类。
-    let categories: Vec<String> = state.quotes.keys().take(2).cloned().collect();
+    let categories: Vec<String> = state.quotes.read().unwrap().keys().take(2).cloned().collect();
     assert!(categories.len() >= 2, "测试数据应至少有两个分类，实际 {categories:?}");
     let url = serve(app(state)).await;
     let single = q(&[("count", "1"), ("daily", "1"), ("category", categories[0].as_str())]);
@@ -549,9 +549,13 @@ async fn compat_quote_path_matches_v1() {
 #[tokio::test]
 async fn quote_metadata_matches_catalog() {
     let state = state_with(MockSearch::new(None), test_config());
-    let expected: Vec<String> = state.quotes.keys().cloned().collect();
+    let counts: std::collections::BTreeMap<String, usize> = {
+        let quotes = state.quotes.read().unwrap();
+        quotes.iter().map(|(category, list)| (category.clone(), list.len())).collect()
+    };
+    let expected: Vec<String> = counts.keys().cloned().collect();
     let expected_json = serde_json::json!(&expected);
-    let total: usize = state.quotes.values().map(Vec::len).sum();
+    let total: usize = counts.values().sum();
     let url = serve(app(state.clone())).await;
 
     let (status, categories_body, headers) = get_json(&format!("{url}/v1/quote/categories")).await;
@@ -560,20 +564,19 @@ async fn quote_metadata_matches_catalog() {
     assert_eq!(categories_body["categories"], expected_json);
     assert_eq!(categories_body["total"].as_u64().unwrap() as usize, total);
     for category in &expected {
-        let count = state.quotes.get(category).unwrap().len();
-        assert_eq!(categories_body["counts"][category.as_str()].as_u64().unwrap() as usize, count);
+        assert_eq!(categories_body["counts"][category.as_str()].as_u64().unwrap() as usize, counts[category]);
     }
 
     let (status, count_body, _) = get_json(&format!("{url}/v1/quote/count")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
     assert_eq!(count_body["total"].as_u64().unwrap() as usize, total);
-    assert_eq!(count_body["categories"][expected[0].as_str()].as_u64().unwrap() as usize, state.quotes[&expected[0]].len());
+    assert_eq!(count_body["categories"][expected[0].as_str()].as_u64().unwrap() as usize, counts[&expected[0]]);
 
     let query = q(&[("category", expected[0].as_str())]);
     let (status, one_body, _) = get_json(&format!("{url}/v1/quote/count?{query}")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
     assert_eq!(one_body["category"].as_str().unwrap(), expected[0]);
-    assert_eq!(one_body["count"].as_u64().unwrap() as usize, state.quotes[&expected[0]].len());
+    assert_eq!(one_body["count"].as_u64().unwrap() as usize, counts[&expected[0]]);
 
     let (status, compat_categories, _) = get_json(&format!("{url}/api/v1/quote/categories")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
