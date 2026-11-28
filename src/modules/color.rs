@@ -185,7 +185,7 @@ fn hsv_to_rgb(h: f64, s: f64, v: f64) -> u32 {
 }
 
 /// 输入解析：先看色名，再按前缀分辨 hex / rgb / hsl / hsv。
-fn parse_color(raw: &str) -> Result<(u32, Option<&'static str>), ApiError> {
+pub(super) fn parse_color(raw: &str) -> Result<(u32, Option<&'static str>), ApiError> {
     let text = raw.trim().to_lowercase();
     if text.is_empty() {
         return Err(ApiError::BadRequest("缺少 value 参数", "试试 /v1/color?value=%23ff6ad9&to=hex"));
@@ -258,10 +258,10 @@ fn rgb_to_hsv(r: u8, g: u8, b: u8) -> (f64, f64, f64) {
 }
 
 /// WCAG 相对亮度：先做 sRGB 反伽马，再按 0.2126/0.7152/0.0722 加权。
-fn relative_luminance(r: u8, g: u8, b: u8) -> f64 {
+pub(super) fn relative_luminance(r: u8, g: u8, b: u8) -> f64 {
     let channel = |value: u8| {
         let value = value as f64 / 255.0;
-        if value <= 0.039_28 {
+        if value <= 0.040_45 {
             value / 12.92
         } else {
             ((value + 0.055) / 1.055).powf(2.4)

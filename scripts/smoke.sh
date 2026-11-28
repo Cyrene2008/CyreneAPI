@@ -83,8 +83,8 @@ expect_module health
 expect_jq 'name_en 是 CyreneAPI' '.name_en == "CyreneAPI"'
 expect_jq 'name 是 昔枢' '.name == "昔枢"'
 expect_jq 'version 非空' '.version | type == "string" and length > 0'
-expect_jq 'modules 四个开关齐全且 almanac=true' \
-  '(.modules | keys == ["almanac","quote","time","weather"]) and .modules.almanac == true'
+expect_jq 'modules 含古诗开关且 almanac=true' \
+  '(.modules | keys == ["almanac","poetry","quote","time","weather"]) and (.modules.poetry | type == "boolean") and .modules.almanac == true'
 expect_jq 'time 是带偏移的 RFC3339' '.time | test("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}[+-]\\d{2}:\\d{2}$")'
 if [ "$CACHE" = "no-store" ]; then ok 'Cache-Control = no-store'; else bad "Cache-Control 期望 no-store，实际 ${CACHE:-<空>}"; fi
 

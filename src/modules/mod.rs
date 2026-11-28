@@ -1,72 +1,86 @@
 use std::{net::SocketAddr, sync::Arc};
 
 use axum::{extract::{ConnectInfo, Request, State}, http::{header, HeaderValue, Method, StatusCode},
-    middleware::{self, Next}, response::{IntoResponse, Response}, routing::get, Router};
+    middleware::{self, Next}, response::{IntoResponse, Response}, routing::{get, MethodRouter}, Router};
 
 use crate::{error::ApiError, state::AppState, web};
 
 pub mod almanac;
+pub mod calendar;
+pub mod classroom;
 pub mod color;
 pub mod convert;
+pub mod data;
 pub mod district;
 pub mod health;
 pub mod image;
 pub mod misc;
 pub mod pinyin;
+pub mod poetry;
 pub mod quote;
 pub mod text;
 pub mod time;
 pub mod time_convert;
+pub mod toolbox;
 pub mod weather;
 
 pub fn app(state: Arc<AppState>) -> Router {
-    let api = Router::new()
-        .route("/v1/health", get(health::get))
-        .route("/v1/time", get(time::get))
-        .route("/v1/weather", get(weather::get))
-        .route("/v1/quote", get(quote::get))
-        .route("/v1/quote/categories", get(quote::categories))
-        .route("/v1/quote/count", get(quote::count))
-        .route("/v1/almanac", get(almanac::get))
-        .route("/v1/openapi.json", get(openapi))
-        // 第一批本地工具：纯计算，无上游。
-        .route("/v1/text/base64", get(text::base64))
-        .route("/v1/text/hash", get(text::hash))
-        .route("/v1/text/count", get(text::count))
-        .route("/v1/convert/json", get(convert::json))
-        .route("/v1/convert/units", get(convert::units))
-        .route("/v1/time/convert", get(time_convert::convert))
-        .route("/v1/misc/date-diff", get(misc::date_diff))
-        .route("/v1/misc/random", get(misc::random))
-        .route("/v1/image/qrcode", get(image::qrcode))
-        .route("/v1/district", get(district::get))
-        .route("/v1/pinyin", get(pinyin::get))
-        .route("/v1/color", get(color::get))
-        // 挂相同 handler，而非重定向；查询参数和响应逻辑完全共用。
-        .route("/api/v1/time", get(time::get))
-        .route("/api/v1/weather", get(weather::get))
-        .route("/api/v1/quote", get(quote::get))
-        .route("/api/v1/quote/categories", get(quote::categories))
-        .route("/api/v1/quote/count", get(quote::count))
-        .route("/api/v1/almanac", get(almanac::get))
-        .route("/api/v1/text/base64", get(text::base64))
-        .route("/api/v1/text/hash", get(text::hash))
-        .route("/api/v1/text/count", get(text::count))
-        .route("/api/v1/convert/json", get(convert::json))
-        .route("/api/v1/convert/units", get(convert::units))
-        .route("/api/v1/time/convert", get(time_convert::convert))
-        .route("/api/v1/misc/date-diff", get(misc::date_diff))
-        .route("/api/v1/misc/random", get(misc::random))
-        .route("/api/v1/image/qrcode", get(image::qrcode))
-        .route("/api/v1/district", get(district::get))
-        .route("/api/v1/pinyin", get(pinyin::get))
-        .route("/api/v1/color", get(color::get))
-        // /v1 与 /api/v1 下的未知路径仍然只给统一 JSON 错误体，不落到落地页。
-        .route("/v1/{*rest}", get(not_found))
-        .route("/api/v1/{*rest}", get(not_found))
-        .method_not_allowed_fallback(method_not_allowed)
-        .layer(middleware::from_fn_with_state(state.clone(), common))
-        .with_state(state.clone());
+    // 路由自带模块名：两个前缀复用同一处理器、限流桶和错误处理。
+    let scoped = |module: &'static str, route: MethodRouter<Arc<AppState>>| {
+        route.fallback(method_not_allowed).layer(middleware::from_fn_with_state(
+            (state.clone(), module), common,
+        ))
+    };
+    let mut api = Router::new()
+        .route("/v1/health", scoped("health", get(health::get)))
+        .route("/v1/openapi.json", scoped("openapi", get(openapi)));
+    for (suffix, module, route) in [
+        ("/time", "time", get(time::get)),
+        ("/time/convert", "time", get(time_convert::convert)),
+        ("/time/countdown", "time", get(time::countdown)),
+        ("/time/zones", "time", get(time_convert::zones)),
+        ("/time/world-clock", "time", get(time_convert::world_clock)),
+        ("/weather", "weather", get(weather::get)),
+        ("/quote", "quote", get(quote::get)),
+        ("/quote/categories", "quote", get(quote::categories)),
+        ("/quote/count", "quote", get(quote::count)),
+        ("/almanac", "almanac", get(almanac::get)),
+        ("/text/base64", "text", get(text::base64)),
+        ("/text/hash", "text", get(text::hash)),
+        ("/text/count", "text", get(text::count)),
+        ("/convert/json", "convert", get(convert::json)),
+        ("/convert/units", "convert", get(convert::units)),
+        ("/misc/date-diff", "misc", get(misc::date_diff)),
+        ("/misc/random", "misc", get(misc::random)),
+        ("/image/qrcode", "image", get(image::qrcode)),
+        ("/district", "district", get(district::get)),
+        ("/pinyin", "pinyin", get(pinyin::get)),
+        ("/color", "color", get(color::get)),
+        ("/classroom/school-week", "classroom", get(classroom::school_week)),
+        ("/classroom/groups", "classroom", get(classroom::groups)),
+        ("/calendar/month", "calendar", get(calendar::month)),
+        ("/calendar/workdays", "calendar", get(calendar::workdays)),
+        ("/calendar/offset", "calendar", get(calendar::offset)),
+        ("/calendar/solar-terms", "calendar", get(calendar::solar_terms)),
+        ("/calendar/progress", "calendar", get(calendar::progress)),
+        ("/poetry/daily", "poetry", get(poetry::daily)),
+        ("/poetry/search", "poetry", get(poetry::search)),
+        ("/convert/radix", "convert", get(toolbox::radix)),
+        ("/convert/aspect-ratio", "convert", get(toolbox::aspect_ratio)),
+        ("/convert/paper", "convert", get(toolbox::paper)),
+        ("/text/url-codec", "text", get(toolbox::url_codec)),
+        ("/color/contrast", "color", get(toolbox::contrast)),
+        ("/data/statistics", "data", get(data::statistics)),
+        // API 范围内的未知路径，包括前缀本身，不能落到 SPA 的 index.html。
+        ("", "unknown", get(not_found)),
+        ("/", "unknown", get(not_found)),
+        ("/{*rest}", "unknown", get(not_found)),
+    ] {
+        let route = scoped(module, route);
+        api = api.route(&format!("/v1{suffix}"), route.clone())
+            .route(&format!("/api/v1{suffix}"), route);
+    }
+    let api = api.with_state(state.clone());
     // 其余路径交给静态落地页；www/ 缺失时它自己回 JSON 404，API 完全不受影响。
     let app = api.fallback_service(web::router(state.web_root.clone()));
     // CORS 与预检是**全局唯一来源**：包在路由最外层，API、落地页、静态资源、错误体全都经过它，
@@ -95,11 +109,12 @@ fn allow_cors(headers: &mut axum::http::HeaderMap) {
     headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
     headers.insert(header::ACCESS_CONTROL_ALLOW_METHODS, HeaderValue::from_static("GET, HEAD, OPTIONS"));
     headers.insert(header::ACCESS_CONTROL_ALLOW_HEADERS, HeaderValue::from_static("*"));
+    headers.insert(header::ACCESS_CONTROL_EXPOSE_HEADERS, HeaderValue::from_static("X-Xishu-Module, Retry-After"));
     headers.insert(header::ACCESS_CONTROL_MAX_AGE, HeaderValue::from_static("86400"));
 }
 
-async fn openapi() -> &'static str {
-    include_str!("../../assets/openapi.json")
+async fn openapi() -> impl IntoResponse {
+    ([(header::CONTENT_TYPE, "application/json; charset=utf-8")], include_str!("../../assets/openapi.json"))
 }
 
 async fn not_found() -> ApiError {
@@ -112,32 +127,11 @@ async fn method_not_allowed() -> Response {
     response
 }
 
-fn module_for(path: &str) -> &'static str {
-    match path {
-        "/v1/health" => "health",
-        "/v1/time" | "/api/v1/time" => "time",
-        "/v1/weather" | "/api/v1/weather" => "weather",
-        "/v1/quote" | "/api/v1/quote"
-        | "/v1/quote/categories" | "/api/v1/quote/categories"
-        | "/v1/quote/count" | "/api/v1/quote/count" => "quote",
-        "/v1/almanac" | "/api/v1/almanac" => "almanac",
-        "/v1/openapi.json" => "openapi",
-        // 本地工具按工具类别分桶；/api/v1 兼容路径与 /v1 共用同一个桶。
-        "/v1/text/base64" | "/api/v1/text/base64" | "/v1/text/hash" | "/api/v1/text/hash"
-        | "/v1/text/count" | "/api/v1/text/count" => "text",
-        "/v1/convert/json" | "/api/v1/convert/json" | "/v1/convert/units" | "/api/v1/convert/units" => "convert",
-        "/v1/pinyin" | "/api/v1/pinyin" => "pinyin",
-        "/v1/color" | "/api/v1/color" => "color",
-        "/v1/time/convert" | "/api/v1/time/convert" => "time",
-        "/v1/misc/date-diff" | "/api/v1/misc/date-diff" | "/v1/misc/random" | "/api/v1/misc/random" => "misc",
-        "/v1/image/qrcode" | "/api/v1/image/qrcode" => "image",
-        "/v1/district" | "/api/v1/district" => "district",
-        _ => "unknown",
-    }
-}
-
-async fn common(State(state): State<Arc<AppState>>, mut request: Request, next: Next) -> Response {
-    let module = module_for(request.uri().path());
+async fn common(
+    State((state, module)): State<(Arc<AppState>, &'static str)>,
+    mut request: Request,
+    next: Next,
+) -> Response {
     // 经 nginx 反代时直连对端恒为 127.0.0.1，必须取真实客户端 IP 才能按 IP 分桶。
     let peer = request.extensions().get::<ConnectInfo<SocketAddr>>().map(|address| address.0);
     let ip = crate::client_ip::resolve(peer, request.headers());
@@ -169,6 +163,7 @@ pub fn enabled(state: &AppState, module: &str) -> Result<(), ApiError> {
         "weather" => state.config.modules.weather,
         "quote" => state.config.modules.quote,
         "almanac" => state.config.modules.almanac,
+        "poetry" => state.config.modules.poetry,
         _ => false,
     };
     if enabled { Ok(()) } else { Err(ApiError::ModuleDisabled) }

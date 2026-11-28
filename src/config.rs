@@ -24,6 +24,7 @@ pub struct Modules {
     pub weather: bool,
     pub quote: bool,
     pub almanac: bool,
+    pub poetry: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -90,7 +91,7 @@ impl Default for Config {
 
 impl Default for Modules {
     fn default() -> Self {
-        Self { time: true, weather: true, quote: true, almanac: true }
+        Self { time: true, weather: true, quote: true, almanac: true, poetry: false }
     }
 }
 
@@ -121,12 +122,13 @@ impl Default for CacheTtlConfig {
 impl Default for RateLimitConfig {
     fn default() -> Self {
         // 按服务分级：语录最紧、天气次之、时间宽松、health 不计入。
-        // 本地工具（text/convert/misc/image/district/pinyin/color）都按 30/min 明示，避免落到 unknown；
+        // 本地工具各自 30/min，不挤占语录和时钟的额度；
         // 农历黄历要回看节气且结果一天不变，给 20/min。
         let per_module = [
             ("default", 30u32), ("time", 60), ("weather", 20), ("quote", 10), ("health", 0),
             ("text", 30), ("convert", 30), ("misc", 30), ("image", 30), ("district", 30),
             ("pinyin", 30), ("color", 30), ("almanac", 20),
+            ("classroom", 30), ("calendar", 30), ("poetry", 30), ("data", 30),
         ]
             .into_iter()
             .map(|(module, limit)| (module.to_string(), limit))

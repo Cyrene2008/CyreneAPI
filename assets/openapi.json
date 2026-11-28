@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "昔枢 CyreneAPI",
-    "version": "26.0.0",
-    "description": "只读公共事实 API：时间、天气、语录与本地小工具；无状态、无账号、不保存任何个人数据，所有工具类接口都在服务端本地计算。",
+    "version": "26.1.0",
+    "description": "昔枢提供时间、天气、农历、语录等公共信息，以及日历、课堂、排版、数据和文本工具。古诗模块默认关闭。只读，无需账号或 API Key。",
     "license": {
       "name": "GPL-3.0-only",
       "identifier": "GPL-3.0-only"
@@ -46,7 +46,7 @@
             }
           }
         },
-        "description": "返回服务名称、版本、当前时间与各模块开关状态；不计入限流，响应不缓存。"
+        "description": "返回服务名称、版本、当前时间与各模块实际开关状态；modules.poetry 表示古诗模块是否启用。不计入限流，响应不缓存。"
       }
     },
     "/v1/time": {
@@ -817,7 +817,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "要换算的时刻，可传 RFC3339 或 Unix 秒；缺省取当前时刻。",
+            "description": "要换算的时刻，可传 RFC3339 或 Unix 秒；缺省取当前时刻。 换算后的当地年份须为四位数（0000–9999）。",
             "example": "2026-10-30T12:00:00+08:00"
           }
         ],
@@ -1261,7 +1261,7 @@
         ],
         "operationId": "almanacAlias",
         "summary": "农历黄历",
-        "description": "与 /v1/almanac 等价（同一 handler，非重定向），正文逐字节一致。",
+        "description": "与 /v1/almanac 等价。按公历日期给出农历日期、干支、生肖、当前节气、节日与当日宜忌；日期缺省为配置时区的今天。宜忌一天不变，响应按 public, max-age=3600 缓存。",
         "parameters": [
           {
             "name": "date",
@@ -1398,7 +1398,7 @@
         ],
         "operationId": "pinyinAlias",
         "summary": "汉字转拼音",
-        "description": "与 /v1/pinyin 等价（同一 handler，非重定向），正文逐字节一致。",
+        "description": "与 /v1/pinyin 等价。把汉字转成拼音：full 给带空格的全拼，initials 给声母，tone 给带声调的写法；非汉字原样保留。字典随二进制发布，纯本地计算。",
         "parameters": [
           {
             "name": "text",
@@ -1523,7 +1523,7 @@
         ],
         "operationId": "textCountAlias",
         "summary": "字数统计",
-        "description": "与 /v1/text/count 等价（同一 handler，非重定向），正文逐字节一致。",
+        "description": "与 /v1/text/count 等价。统计汉字数、英文字母数、数字、单词数、总字符数、非空白字符数，并按中文 300 字/分钟、英文 200 词/分钟估算阅读时长。",
         "parameters": [
           {
             "name": "text",
@@ -1672,7 +1672,7 @@
         ],
         "operationId": "unitConvertAlias",
         "summary": "单位换算",
-        "description": "与 /v1/convert/units 等价（同一 handler，非重定向），正文逐字节一致。",
+        "description": "与 /v1/convert/units 等价。在长度、重量、温度、面积、体积、数据、速度七类单位之间换算。单位不认识时返回 400，并在 hint 里列出该类别支持的全部单位。",
         "parameters": [
           {
             "name": "value",
@@ -1837,7 +1837,7 @@
         ],
         "operationId": "colorConvertAlias",
         "summary": "颜色格式转换",
-        "description": "与 /v1/color 等价（同一 handler，非重定向），正文逐字节一致。",
+        "description": "与 /v1/color 等价。接受十六进制、rgb()、hsl()、hsv() 与常见色名，输出 hex/rgb/hsl/hsv 四份，另给相对亮度、感知亮度与 is_dark，方便挑文字颜色。",
         "parameters": [
           {
             "name": "value",
@@ -1906,7 +1906,7 @@
         "tags": [
           "time"
         ],
-        "operationId": "time",
+        "operationId": "timeAlias",
         "summary": "当前时间",
         "parameters": [
           {
@@ -1956,7 +1956,7 @@
             "$ref": "#/components/responses/Internal"
           }
         },
-        "description": "与 /v1/time 等价，供老客户端使用。按 IANA 时区返回当前时间，含 Unix 秒与毫秒、ISO 8601、UTC 偏移和 ISO 周；不传 tz 时用服务端默认时区。"
+        "description": "与 /v1/time 等价。按 IANA 时区返回当前时间，含 Unix 秒与毫秒、ISO 8601、UTC 偏移和 ISO 周；不传 tz 时用服务端默认时区。"
       }
     },
     "/api/v1/weather": {
@@ -1964,7 +1964,7 @@
         "tags": [
           "weather"
         ],
-        "operationId": "weather",
+        "operationId": "weatherAlias",
         "summary": "查询天气",
         "parameters": [
           {
@@ -2046,7 +2046,7 @@
             "$ref": "#/components/responses/Internal"
           }
         },
-        "description": "与 /v1/weather 等价，供老客户端使用。先用本地索引解析中国大陆地名，再取小米天气；days 控制预报天数，raw=1 才附带上游原始片段。"
+        "description": "与 /v1/weather 等价。先用本地索引解析中国大陆地名，再取小米天气；days 控制预报天数，raw=1 才附带上游原始片段。"
       }
     },
     "/api/v1/quote": {
@@ -2054,7 +2054,7 @@
         "tags": [
           "quote"
         ],
-        "operationId": "quote",
+        "operationId": "quoteAlias",
         "summary": "随机语录",
         "parameters": [
           {
@@ -2160,7 +2160,7 @@
             "$ref": "#/components/responses/Internal"
           }
         },
-        "description": "与 /v1/quote 等价，供老客户端使用。从语录库随机抽取；daily=1 时按「客户端 IP + 请求时区的当天日期」用 HMAC-SHA256 生成固定的 daily_uuid，并据此取句，同一天同一 IP 结果不变；count=1 返回对象，count>1 返回数组。"
+        "description": "与 /v1/quote 等价。从语录库随机抽取；daily=1 时按「客户端 IP + 请求时区的当天日期」用 HMAC-SHA256 生成固定的 daily_uuid，并据此取句，同一天同一 IP 结果不变；count=1 返回对象，count>1 返回数组。"
       }
     },
     "/api/v1/text/base64": {
@@ -2168,9 +2168,9 @@
         "tags": [
           "text"
         ],
-        "operationId": "textBase64",
+        "operationId": "textBase64Alias",
         "summary": "Base64 编解码",
-        "description": "与 /v1/text/base64 等价，供老客户端使用。把 UTF-8 文本编码为标准 Base64，或把 Base64 解回 UTF-8；解码接受无填充与 URL-safe 变体，非法输入返回 400。",
+        "description": "与 /v1/text/base64 等价。把 UTF-8 文本编码为标准 Base64，或把 Base64 解回 UTF-8；解码接受无填充与 URL-safe 变体，非法输入返回 400。",
         "parameters": [
           {
             "name": "text",
@@ -2238,9 +2238,9 @@
         "tags": [
           "text"
         ],
-        "operationId": "textHash",
+        "operationId": "textHashAlias",
         "summary": "文本哈希",
-        "description": "与 /v1/text/hash 等价，供老客户端使用。计算文本的 MD5、SHA-1 或 SHA-256 摘要，输出小写十六进制；算法缺省 sha256。",
+        "description": "与 /v1/text/hash 等价。计算文本的 MD5、SHA-1 或 SHA-256 摘要，输出小写十六进制；算法缺省 sha256。",
         "parameters": [
           {
             "name": "text",
@@ -2309,9 +2309,9 @@
         "tags": [
           "convert"
         ],
-        "operationId": "convertJson",
+        "operationId": "convertJsonAlias",
         "summary": "JSON 格式化",
-        "description": "与 /v1/convert/json 等价，供老客户端使用。校验并格式化 JSON，indent=0 压缩成单行；非法 JSON 只返回行列号与错误类别，不回显原文。",
+        "description": "与 /v1/convert/json 等价。校验并格式化 JSON，indent=0 压缩成单行；非法 JSON 只返回行列号与错误类别，不回显原文。",
         "parameters": [
           {
             "name": "text",
@@ -2377,9 +2377,9 @@
         "tags": [
           "time"
         ],
-        "operationId": "timeConvert",
+        "operationId": "timeConvertAlias",
         "summary": "时区换算",
-        "description": "与 /v1/time/convert 等价，供老客户端使用。把同一时刻换算到两个 IANA 时区，分别给出 ISO 时间、UTC 偏移与星期；at 可传 RFC3339 或 Unix 秒。",
+        "description": "与 /v1/time/convert 等价。把同一时刻换算到两个 IANA 时区，分别给出 ISO 时间、UTC 偏移与星期；at 可传 RFC3339 或 Unix 秒。",
         "parameters": [
           {
             "name": "from",
@@ -2407,7 +2407,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "要换算的时刻，可传 RFC3339 或 Unix 秒；缺省取当前时刻。",
+            "description": "要换算的时刻，可传 RFC3339 或 Unix 秒；缺省取当前时刻。 换算后的当地年份须为四位数（0000–9999）。",
             "example": "2026-10-30T12:00:00+08:00"
           }
         ],
@@ -2454,9 +2454,9 @@
         "tags": [
           "misc"
         ],
-        "operationId": "miscDateDiff",
+        "operationId": "miscDateDiffAlias",
         "summary": "日期差计算",
-        "description": "与 /v1/misc/date-diff 等价，供老客户端使用。计算两个 YYYY-MM-DD 日期之间的整天数，并按 unit 换算成周或小时；反向查询返回负值。",
+        "description": "与 /v1/misc/date-diff 等价。计算两个 YYYY-MM-DD 日期之间的整天数，并按 unit 换算成周或小时；反向查询返回负值。",
         "parameters": [
           {
             "name": "from",
@@ -2538,9 +2538,9 @@
         "tags": [
           "misc"
         ],
-        "operationId": "miscRandom",
+        "operationId": "miscRandomAlias",
         "summary": "随机生成",
-        "description": "与 /v1/misc/random 等价，供老客户端使用。生成随机整数、字母数字字符串或 UUID v4；属于普通随机数，不适合用于密钥或安全令牌。",
+        "description": "与 /v1/misc/random 等价。生成随机整数、字母数字字符串或 UUID v4；属于普通随机数，不适合用于密钥或安全令牌。",
         "parameters": [
           {
             "name": "type",
@@ -2654,9 +2654,9 @@
         "tags": [
           "convert"
         ],
-        "operationId": "imageQrcode",
+        "operationId": "imageQrcodeAlias",
         "summary": "二维码生成",
-        "description": "与 /v1/image/qrcode 等价，供老客户端使用。把不超过 512 字节的文本编码成二维码 SVG，带 4 模块静默区；v1 仅支持 SVG，可缓存一小时。",
+        "description": "与 /v1/image/qrcode 等价。把不超过 512 字节的文本编码成二维码 SVG，带 4 模块静默区；v1 仅支持 SVG，可缓存一小时。",
         "parameters": [
           {
             "name": "text",
@@ -2751,7 +2751,8 @@
             "content": {
               "image/svg+xml; charset=utf-8": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "二维码 SVG 源码，可直接嵌入网页或用 &lt;img&gt; 引用。"
                 }
               }
             }
@@ -2773,9 +2774,9 @@
         "tags": [
           "misc"
         ],
-        "operationId": "district",
+        "operationId": "districtAlias",
         "summary": "行政区划查询",
-        "description": "与 /v1/district 等价，供老客户端使用。只查本地地名索引（精确、拼音、前缀、包含、模糊五级），返回标准名、层级、上级、站点、坐标与别名；认不出返回 404，不请求上游。",
+        "description": "与 /v1/district 等价。只查本地地名索引（精确、拼音、前缀、包含、模糊五级），返回标准名、层级、上级、站点、坐标与别名；认不出返回 404，不请求上游。",
         "parameters": [
           {
             "name": "query",
@@ -2842,6 +2843,2862 @@
           }
         }
       }
+    },
+    "/v1/time/countdown": {
+      "get": {
+        "tags": [
+          "time"
+        ],
+        "operationId": "timeCountdown",
+        "summary": "计算倒计时与已过时间",
+        "description": "传入目标时刻，计算它距起算时刻还有多久；目标已过则返回负的 delta_ms。按毫秒比较，按 24 小时一天拆分绝对时长。手写 URL 时，时区偏移中的加号需编码为 %2B。",
+        "parameters": [
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "pattern": "([Zz]|[+-][0-9]{2}:[0-9]{2})$"
+                },
+                {
+                  "pattern": "^[+-]?[0-9]+$"
+                }
+              ]
+            },
+            "description": "目标时刻，必填。格式为带 UTC 偏移的 RFC3339（也可用 Z），或整数 Unix 秒。",
+            "example": "2026-09-01T08:05:00+08:00"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "pattern": "([Zz]|[+-][0-9]{2}:[0-9]{2})$"
+                },
+                {
+                  "pattern": "^[+-]?[0-9]+$"
+                }
+              ]
+            },
+            "description": "起算时刻，格式同 target；缺省取服务端当前时刻。显式传入可以重现一次倒计时。",
+            "example": "2026-09-01T08:00:00.250+08:00"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "两个时刻的毫秒时间戳、有符号差值，以及拆分后的绝对时长。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "time"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Countdown"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/classroom/school-week": {
+      "get": {
+        "tags": [
+          "classroom"
+        ],
+        "operationId": "classroomSchoolWeek",
+        "summary": "查询教学周与单双周",
+        "description": "以 start 所在周的周一为学期第一周的首日，每周一换周。仅用日期就能判断单双周，无需上传课表。例如 2026-09-02 开学，则 08-31 至 09-06 都是第 1 周，09-07 是第 2 周。",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "学期第一周内的任意一个日期，必填，格式 YYYY-MM-DD。",
+            "example": "2026-09-02"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "查询日期，格式 YYYY-MM-DD；省略时取所选时区的今天。",
+            "example": "2026-09-07"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "确定今天日期的 IANA 时区名；缺省使用服务端 default_tz，出厂配置为 Asia/Shanghai。显式日期不因时区而平移。",
+            "example": "Asia/Shanghai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "实际查询日期、教学周序号与单双周；第一周之前的日期返回 200，week 和 parity 均为 null。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "classroom"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolWeek"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/classroom/groups": {
+      "get": {
+        "tags": [
+          "classroom"
+        ],
+        "operationId": "classroomGroups",
+        "summary": "将匿名座号随机分组",
+        "description": "按 1 至 size 的连续座号随机分组，无需提交姓名。每个座号只出现一次，每组至少一人，任意两组人数最多相差一人；例如 8 人分 3 组，人数依次为 3、3、2。",
+        "parameters": [
+          {
+            "name": "size",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "description": "参与人数，取值 1–200；座号从 1 开始。",
+            "example": 8
+          },
+          {
+            "name": "groups",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "description": "要分成的组数；至少 1 组，且不能超过 size。",
+            "example": 3
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "每组的匿名座号；每次请求重新随机排列，结果不缓存。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "classroom"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassroomGroups"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/time/countdown": {
+      "get": {
+        "tags": [
+          "time"
+        ],
+        "operationId": "timeCountdownAlias",
+        "summary": "计算倒计时与已过时间",
+        "description": "与 /v1/time/countdown 等价。传入目标时刻，计算它距起算时刻还有多久；目标已过则返回负的 delta_ms。按毫秒比较，按 24 小时一天拆分绝对时长。手写 URL 时，时区偏移中的加号需编码为 %2B。",
+        "parameters": [
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "pattern": "([Zz]|[+-][0-9]{2}:[0-9]{2})$"
+                },
+                {
+                  "pattern": "^[+-]?[0-9]+$"
+                }
+              ]
+            },
+            "description": "目标时刻，必填。格式为带 UTC 偏移的 RFC3339（也可用 Z），或整数 Unix 秒。",
+            "example": "2026-09-01T08:05:00+08:00"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "pattern": "([Zz]|[+-][0-9]{2}:[0-9]{2})$"
+                },
+                {
+                  "pattern": "^[+-]?[0-9]+$"
+                }
+              ]
+            },
+            "description": "起算时刻，格式同 target；缺省取服务端当前时刻。显式传入可以重现一次倒计时。",
+            "example": "2026-09-01T08:00:00.250+08:00"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "两个时刻的毫秒时间戳、有符号差值，以及拆分后的绝对时长。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "time"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Countdown"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/classroom/school-week": {
+      "get": {
+        "tags": [
+          "classroom"
+        ],
+        "operationId": "classroomSchoolWeekAlias",
+        "summary": "查询教学周与单双周",
+        "description": "与 /v1/classroom/school-week 等价。以 start 所在周的周一为学期第一周的首日，每周一换周。仅用日期就能判断单双周，无需上传课表。例如 2026-09-02 开学，则 08-31 至 09-06 都是第 1 周，09-07 是第 2 周。",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "学期第一周内的任意一个日期，必填，格式 YYYY-MM-DD。",
+            "example": "2026-09-02"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "查询日期，格式 YYYY-MM-DD；省略时取所选时区的今天。",
+            "example": "2026-09-07"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "确定今天日期的 IANA 时区名；缺省使用服务端 default_tz，出厂配置为 Asia/Shanghai。显式日期不因时区而平移。",
+            "example": "Asia/Shanghai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "实际查询日期、教学周序号与单双周；第一周之前的日期返回 200，week 和 parity 均为 null。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "classroom"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolWeek"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/classroom/groups": {
+      "get": {
+        "tags": [
+          "classroom"
+        ],
+        "operationId": "classroomGroupsAlias",
+        "summary": "将匿名座号随机分组",
+        "description": "与 /v1/classroom/groups 等价。按 1 至 size 的连续座号随机分组，无需提交姓名。每个座号只出现一次，每组至少一人，任意两组人数最多相差一人；例如 8 人分 3 组，人数依次为 3、3、2。",
+        "parameters": [
+          {
+            "name": "size",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "description": "参与人数，取值 1–200；座号从 1 开始。",
+            "example": 8
+          },
+          {
+            "name": "groups",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "description": "要分成的组数；至少 1 组，且不能超过 size。",
+            "example": 3
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "每组的匿名座号；每次请求重新随机排列，结果不缓存。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "classroom"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassroomGroups"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/quote/categories": {
+      "get": {
+        "tags": [
+          "quote"
+        ],
+        "operationId": "quoteCategoriesAlias",
+        "summary": "语录分类",
+        "description": "与 /v1/quote/categories 等价。返回当前语录库的分类、各分类条数与总数；分类来自服务端私有语录数据。",
+        "responses": {
+          "200": {
+            "description": "分类、计数与总数",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "quote"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "categories",
+                    "counts",
+                    "total"
+                  ],
+                  "properties": {
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          }
+        }
+      }
+    },
+    "/api/v1/quote/count": {
+      "get": {
+        "tags": [
+          "quote"
+        ],
+        "operationId": "quoteCountAlias",
+        "summary": "语录数量",
+        "description": "与 /v1/quote/count 等价。返回全部分类计数与总数；传 category 时只返回该分类的条数；分类来自私有语录数据。",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "单个分类名；缺省返回全部分类计数与总数。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "全部分类计数，或指定分类的条数",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "quote"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "categories"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "categories": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "category",
+                        "count"
+                      ],
+                      "properties": {
+                        "category": {
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          }
+        }
+      }
+    },
+    "/v1/calendar/month": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendarMonth",
+        "summary": "公历月历与 ISO 周",
+        "description": "返回周一开始的月视图；首尾补齐相邻月份日期，并区分本月、周末和 ISO 周年。适合直接绘制大屏月历，不推断节日或调休。",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^(19[0-9]{2}|20[0-9]{2}|2100)-(0[1-9]|1[0-2])$"
+            },
+            "description": "查询月份，1900-01 至 2100-12，必须补零；省略时取所选时区的当前月。",
+            "example": "2021-01"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "用于确定当地日期的 IANA 时区；缺省使用服务端的 default_tz。",
+            "example": "Asia/Shanghai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "月内天数及 4–6 行完整周，每行 7 个日期。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "calendar"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarMonth"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/calendar/workdays": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendarWorkdays",
+        "summary": "统计区间工作日和周末",
+        "description": "首尾两日都计入。仅将周一至周五算作工作日，周六和周日算作周末，不套用任何地区的法定假日或调班表。相同日期统计一天；起始晚于结束时返回 400。",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "起始日期，格式 YYYY-MM-DD，年份 0001–9999。",
+            "example": "2024-02-29"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "结束日期，格式同 from，不得早于起始日期。",
+            "example": "2024-03-04"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "包含首尾的总天数、工作日数和周末数。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "calendar"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarWorkdays"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/calendar/offset": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendarOffset",
+        "summary": "推算指定天数后的日期",
+        "description": "按自然日或周一至周五移动。不计起算当天：周五加一个工作日是下周一；从周末向前或向后，第一步落到最近的工作日。偏移为零始终保留原日期。",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "起算日期，格式 YYYY-MM-DD，年份 0001–9999；结果也必须落在这个范围内。",
+            "example": "2024-03-01"
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": -36500,
+              "maximum": 36500
+            },
+            "description": "偏移量，范围 -36500 至 36500；正数向后，负数向前。",
+            "example": 1
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "days",
+                "weekdays"
+              ],
+              "default": "days"
+            },
+            "description": "默认 days 按自然日；weekdays 跳过周六、周日，不调整法定假期。",
+            "example": "weekdays"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "起算日期、偏移规则、结果日期和结果星期。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "calendar"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarOffset"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/calendar/solar-terms": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendarSolarTerms",
+        "summary": "查询公历年的二十四节气",
+        "description": "以固定东八区确定公历日期，由 lunar-rs 的寿星天文历算法在本地计算。给定年份得到完整 24 个节气；节气日期不等同于法定放假日期。",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1900,
+              "maximum": 2100
+            },
+            "description": "要查询的公历年份，范围 1900 至 2100。",
+            "example": 2024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按日期排列的小寒至冬至，固定年份的结果可共享缓存一天。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "calendar"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "public, max-age=86400"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSolarTerms"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/calendar/progress": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendarProgress",
+        "summary": "查看一周、一月和一年的日期进度",
+        "description": "用一份响应绘制周、月、年三条进度。每个周期给出所选日期是第几天、周期总天数和此日之后还剩几天；周一为一周的第一天，月长和闰年按公历实际情况计算。",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "查询日期，格式 YYYY-MM-DD，年份 0001–9999；省略时取所选时区的今天。",
+            "example": "2024-02-29"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "用于确定当地日期的 IANA 时区；缺省使用服务端的 default_tz。",
+            "example": "Asia/Shanghai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "周、月、年的日期进度，剩余天数不含所选日期。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "calendar"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarProgress"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/v1/convert/radix": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "convertRadix",
+        "summary": "整数进制转换",
+        "description": "在二至三十六进制之间精确转换有符号整数。最多 256 位，不经过浮点数；十进制大整数也请在客户端按字符串读取。",
+        "parameters": [
+          {
+            "name": "value",
+            "in": "query",
+            "required": true,
+            "description": "待转换整数：1–256 位 ASCII 数字或字母，不区分大小写，可另带正负号；不加进制前缀或分隔符。手写 URL 时正号编码为 %2B。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 257
+            },
+            "example": "9007199254740993"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "输入进制，默认为十进制。",
+            "schema": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 36,
+              "default": 10
+            },
+            "example": 10
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "输出进制，默认为十六进制。",
+            "schema": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 36,
+              "default": 16
+            },
+            "example": 16
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "整数进制转换结果；输入和值的输出均为字符串。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadixConversion"
+                },
+                "example": {
+                  "value": "9007199254740993",
+                  "from": 10,
+                  "to": 16,
+                  "result": "20000000000001"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/convert/aspect-ratio": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "convertAspectRatio",
+        "summary": "宽高比与等比缩放",
+        "description": "把图像宽高约成最简整数比例。指定一个目标边长后，另一边四舍五入到最近的整像素，最低为 1；不传目标时保留原尺寸。",
+        "parameters": [
+          {
+            "name": "width",
+            "in": "query",
+            "required": true,
+            "description": "原图宽度，单位为像素。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "example": 1920
+          },
+          {
+            "name": "height",
+            "in": "query",
+            "required": true,
+            "description": "原图高度，单位为像素。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "example": 1080
+          },
+          {
+            "name": "target_width",
+            "in": "query",
+            "required": false,
+            "description": "目标宽度（像素）；与目标高度不能同时传。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "example": 1280
+          },
+          {
+            "name": "target_height",
+            "in": "query",
+            "required": false,
+            "description": "目标高度（像素）；与目标宽度不能同时传。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "原始宽高、最简整数比例与缩放后的像素尺寸。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AspectRatio"
+                },
+                "example": {
+                  "width": 1920,
+                  "height": 1080,
+                  "ratio_width": 16,
+                  "ratio_height": 9,
+                  "ratio": "16:9",
+                  "scaled_width": 1280,
+                  "scaled_height": 720
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/convert/paper": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "convertPaper",
+        "summary": "纸张尺寸与印刷像素",
+        "description": "查询 ISO 216 系列纸张的公称成品尺寸（不是 JIS B 系列）。以 1 英寸等于 25.4 毫米换算，四舍五入到最近整像素；不含出血边。",
+        "parameters": [
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "纸张规格，支持 A0–A10、B0–B10，字母大小写均可。",
+            "schema": {
+              "type": "string",
+              "default": "A4",
+              "pattern": "^[aAbB](10|[0-9])$"
+            },
+            "example": "A4"
+          },
+          {
+            "name": "orientation",
+            "in": "query",
+            "required": false,
+            "description": "portrait 为竖版，landscape 为横版。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "portrait",
+                "landscape"
+              ],
+              "default": "portrait"
+            },
+            "example": "portrait"
+          },
+          {
+            "name": "dpi",
+            "in": "query",
+            "required": false,
+            "description": "每英寸像素数，默认为印刷常用的 300。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2400,
+              "default": 300
+            },
+            "example": 300
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ISO 216 公称纸张毫米尺寸及对应的整数像素尺寸。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSize"
+                },
+                "example": {
+                  "size": "A4",
+                  "orientation": "portrait",
+                  "dpi": 300,
+                  "width_mm": 210,
+                  "height_mm": 297,
+                  "width_px": 2480,
+                  "height_px": 3508
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/text/url-codec": {
+      "get": {
+        "tags": [
+          "text"
+        ],
+        "operationId": "textUrlCodec",
+        "summary": "URL 组件编解码",
+        "description": "只处理一个 URL 组件。编码保留 RFC 3986 的未保留字符，其余 UTF-8 字节写作 %HH（空格为 %20）。解码只还原百分号转义，组件中的 + 是字面加号。HTTP 查询本身另有一层表单编码：请用 URLSearchParams 或 curl --data-urlencode，手写 URL 时字面 + 写作 %2B、字面 % 写作 %25。坏转义和无效 UTF-8 均返回 400。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "description": "要处理的组件文本，可为空，查询解析后最多 4096 个 UTF-8 字节。",
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "example": "昔 +/"
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "description": "encode 为编码，decode 为解码；默认为编码。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "encode",
+                "decode"
+              ],
+              "default": "encode"
+            },
+            "example": "encode"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "单个 URL 组件的 UTF-8 百分号编解码结果。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "text"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlComponentCodec"
+                },
+                "example": {
+                  "mode": "encode",
+                  "result": "%E6%98%94%20%2B%2F",
+                  "input_bytes": 6,
+                  "output_bytes": 18
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/color/contrast": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "colorContrast",
+        "summary": "文字与背景的对比度",
+        "description": "按 WCAG 2.2 的相对亮度算法计算不透明前景和背景的文本对比度，并判断普通或大号文字是否达到 AA、AAA。以未四舍五入的数值判定；结果仅评价文本对比度。",
+        "parameters": [
+          {
+            "name": "foreground",
+            "in": "query",
+            "required": true,
+            "description": "前景色，接受 #RGB、#RRGGBB 或现有中英文色名；手写 URL 中 # 要写成 %23。",
+            "schema": {
+              "type": "string"
+            },
+            "example": "#777777"
+          },
+          {
+            "name": "background",
+            "in": "query",
+            "required": true,
+            "description": "背景色，接受相同的不透明格式；带透明度、rgb() 等函数写法均不接受。",
+            "schema": {
+              "type": "string"
+            },
+            "example": "white"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "两种不透明 sRGB 颜色的 WCAG 文本对比度。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "color"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColorContrast"
+                },
+                "example": {
+                  "foreground": "#777777",
+                  "background": "#ffffff",
+                  "ratio": 4.478089453577214,
+                  "normal": {
+                    "aa": false,
+                    "aaa": false
+                  },
+                  "large": {
+                    "aa": true,
+                    "aaa": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/time/zones": {
+      "get": {
+        "tags": [
+          "time"
+        ],
+        "operationId": "listTimeZones",
+        "summary": "查找时区",
+        "description": "按地区或城市名在时区数据库中搜索，支持不区分大小写的子串和分页；结果可直接传给世界时钟。",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "时区 ID 或地名片段，空格等价于下划线；省略则列出所有时区。最多 128 个 UTF-8 字节。",
+            "schema": {
+              "type": "string"
+            },
+            "example": "New York"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "每页条数。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "跳过前几条，超出总数返回空列表。",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 0
+            },
+            "example": 0
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查找时区",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "time"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneList"
+                },
+                "example": {
+                  "total": 1,
+                  "offset": 0,
+                  "zones": [
+                    "America/New_York"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/time/world-clock": {
+      "get": {
+        "tags": [
+          "time"
+        ],
+        "operationId": "worldClock",
+        "summary": "多地世界时钟",
+        "description": "一次比较最多 12 个时区。每个城市使用同一个时刻，并按请求顺序返回当地日期、时分秒、星期和 UTC 偏移，自动计入夏令时。",
+        "parameters": [
+          {
+            "name": "zones",
+            "in": "query",
+            "required": true,
+            "description": "逗号分隔的 IANA 时区（1–12 个），如 Asia/Shanghai,America/New_York。",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "example": "Asia/Shanghai,America/New_York"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "description": "RFC3339（需带偏移）或 Unix 整秒；省略则读取当前时刻。 换算后的当地年份须为四位数（0000–9999）。",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2024-07-01T01:00:00Z"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "多地世界时钟",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "time"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldClock"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/data/statistics": {
+      "get": {
+        "tags": [
+          "data"
+        ],
+        "operationId": "describeNumbers",
+        "summary": "数值样本统计",
+        "description": "汇总公开数值样本，返回总和、均值、中位数与总体标准差。总体标准差使用 N 作为分母；单个样本的标准差为零。",
+        "parameters": [
+          {
+            "name": "values",
+            "in": "query",
+            "required": true,
+            "description": "用英文逗号分隔的 1–200 个有限数值，可用科学计数法；每个数的绝对值不超过 10¹²，整个参数最多 4096 个 UTF-8 字节。",
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "example": "2,4,4,4,5,5,7,9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "数值样本统计",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "data"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Statistics"
+                },
+                "example": {
+                  "count": 8,
+                  "min": 2,
+                  "max": 9,
+                  "sum": 40,
+                  "mean": 5,
+                  "median": 4.5,
+                  "population_stddev": 2
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/poetry/daily": {
+      "get": {
+        "tags": [
+          "poetry"
+        ],
+        "operationId": "poetryDaily",
+        "summary": "每日古诗",
+        "description": "古诗模块默认关闭，此时返回 501 module_disabled；可在 /v1/health 查看 modules.poetry。启用后按当地日期从内置唐宋诗选中轮换完整原诗；指定同一个公历日期时，所有读者得到同一首。",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "可选公历日期，格式 YYYY-MM-DD，年份为 0001 至 9999；省略时使用 tz 对应的今天。",
+            "example": "2026-09-01"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "IANA 时区名，用于计算当地的今天，默认使用实例配置的时区；显式指定 date 时仅回显时区。",
+            "example": "Asia/Shanghai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "用于选诗的日期、时区和一首完整古诗",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "poetry"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPoem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          }
+        }
+      }
+    },
+    "/v1/poetry/search": {
+      "get": {
+        "tags": [
+          "poetry"
+        ],
+        "operationId": "poetrySearch",
+        "summary": "查找古诗",
+        "description": "古诗模块默认关闭，此时返回 501 module_disabled；可在 /v1/health 查看 modules.poetry。启用后可按题名、作者或诗句检索；省略检索词可浏览选集。无匹配或超过末页时返回空数组，total 为分页前的匹配数。",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "最多 64 个字符，匹配诗题、作者或诗句原文，保留原文标点；首尾空白忽略，空词表示浏览全部。",
+            "example": "明月"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            },
+            "description": "从 1 开始的页码，最大 10000。",
+            "example": 1
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            },
+            "description": "每页返回的诗数，默认 10，最多 20。",
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本页参数、匹配总数及本页的完整古诗",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "poetry"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoemSearch"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/month": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendarMonthCompat",
+        "summary": "公历月历与 ISO 周",
+        "description": "与 /v1/calendar/month 等价。返回周一开始的月视图；首尾补齐相邻月份日期，并区分本月、周末和 ISO 周年。适合直接绘制大屏月历，不推断节日或调休。",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^(19[0-9]{2}|20[0-9]{2}|2100)-(0[1-9]|1[0-2])$"
+            },
+            "description": "查询月份，1900-01 至 2100-12，必须补零；省略时取所选时区的当前月。",
+            "example": "2021-01"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "用于确定当地日期的 IANA 时区；缺省使用服务端的 default_tz。",
+            "example": "Asia/Shanghai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "月内天数及 4–6 行完整周，每行 7 个日期。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "calendar"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarMonth"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/workdays": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendarWorkdaysCompat",
+        "summary": "统计区间工作日和周末",
+        "description": "与 /v1/calendar/workdays 等价。首尾两日都计入。仅将周一至周五算作工作日，周六和周日算作周末，不套用任何地区的法定假日或调班表。相同日期统计一天；起始晚于结束时返回 400。",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "起始日期，格式 YYYY-MM-DD，年份 0001–9999。",
+            "example": "2024-02-29"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "结束日期，格式同 from，不得早于起始日期。",
+            "example": "2024-03-04"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "包含首尾的总天数、工作日数和周末数。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "calendar"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarWorkdays"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/offset": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendarOffsetCompat",
+        "summary": "推算指定天数后的日期",
+        "description": "与 /v1/calendar/offset 等价。按自然日或周一至周五移动。不计起算当天：周五加一个工作日是下周一；从周末向前或向后，第一步落到最近的工作日。偏移为零始终保留原日期。",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "起算日期，格式 YYYY-MM-DD，年份 0001–9999；结果也必须落在这个范围内。",
+            "example": "2024-03-01"
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": -36500,
+              "maximum": 36500
+            },
+            "description": "偏移量，范围 -36500 至 36500；正数向后，负数向前。",
+            "example": 1
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "days",
+                "weekdays"
+              ],
+              "default": "days"
+            },
+            "description": "默认 days 按自然日；weekdays 跳过周六、周日，不调整法定假期。",
+            "example": "weekdays"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "起算日期、偏移规则、结果日期和结果星期。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "calendar"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarOffset"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/solar-terms": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendarSolarTermsCompat",
+        "summary": "查询公历年的二十四节气",
+        "description": "与 /v1/calendar/solar-terms 等价。以固定东八区确定公历日期，由 lunar-rs 的寿星天文历算法在本地计算。给定年份得到完整 24 个节气；节气日期不等同于法定放假日期。",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1900,
+              "maximum": 2100
+            },
+            "description": "要查询的公历年份，范围 1900 至 2100。",
+            "example": 2024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按日期排列的小寒至冬至，固定年份的结果可共享缓存一天。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "calendar"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "public, max-age=86400"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSolarTerms"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/progress": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendarProgressCompat",
+        "summary": "查看一周、一月和一年的日期进度",
+        "description": "与 /v1/calendar/progress 等价。用一份响应绘制周、月、年三条进度。每个周期给出所选日期是第几天、周期总天数和此日之后还剩几天；周一为一周的第一天，月长和闰年按公历实际情况计算。",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "查询日期，格式 YYYY-MM-DD，年份 0001–9999；省略时取所选时区的今天。",
+            "example": "2024-02-29"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "用于确定当地日期的 IANA 时区；缺省使用服务端的 default_tz。",
+            "example": "Asia/Shanghai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "周、月、年的日期进度，剩余天数不含所选日期。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "calendar"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarProgress"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/convert/radix": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "convertRadixCompat",
+        "summary": "整数进制转换",
+        "description": "与 /v1/convert/radix 等价。在二至三十六进制之间精确转换有符号整数。最多 256 位，不经过浮点数；十进制大整数也请在客户端按字符串读取。",
+        "parameters": [
+          {
+            "name": "value",
+            "in": "query",
+            "required": true,
+            "description": "待转换整数：1–256 位 ASCII 数字或字母，不区分大小写，可另带正负号；不加进制前缀或分隔符。手写 URL 时正号编码为 %2B。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 257
+            },
+            "example": "9007199254740993"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "输入进制，默认为十进制。",
+            "schema": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 36,
+              "default": 10
+            },
+            "example": 10
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "输出进制，默认为十六进制。",
+            "schema": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 36,
+              "default": 16
+            },
+            "example": 16
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "整数进制转换结果；输入和值的输出均为字符串。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadixConversion"
+                },
+                "example": {
+                  "value": "9007199254740993",
+                  "from": 10,
+                  "to": 16,
+                  "result": "20000000000001"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/convert/aspect-ratio": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "convertAspectRatioCompat",
+        "summary": "宽高比与等比缩放",
+        "description": "与 /v1/convert/aspect-ratio 等价。把图像宽高约成最简整数比例。指定一个目标边长后，另一边四舍五入到最近的整像素，最低为 1；不传目标时保留原尺寸。",
+        "parameters": [
+          {
+            "name": "width",
+            "in": "query",
+            "required": true,
+            "description": "原图宽度，单位为像素。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "example": 1920
+          },
+          {
+            "name": "height",
+            "in": "query",
+            "required": true,
+            "description": "原图高度，单位为像素。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "example": 1080
+          },
+          {
+            "name": "target_width",
+            "in": "query",
+            "required": false,
+            "description": "目标宽度（像素）；与目标高度不能同时传。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "example": 1280
+          },
+          {
+            "name": "target_height",
+            "in": "query",
+            "required": false,
+            "description": "目标高度（像素）；与目标宽度不能同时传。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "原始宽高、最简整数比例与缩放后的像素尺寸。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AspectRatio"
+                },
+                "example": {
+                  "width": 1920,
+                  "height": 1080,
+                  "ratio_width": 16,
+                  "ratio_height": 9,
+                  "ratio": "16:9",
+                  "scaled_width": 1280,
+                  "scaled_height": 720
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/convert/paper": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "convertPaperCompat",
+        "summary": "纸张尺寸与印刷像素",
+        "description": "与 /v1/convert/paper 等价。查询 ISO 216 系列纸张的公称成品尺寸（不是 JIS B 系列）。以 1 英寸等于 25.4 毫米换算，四舍五入到最近整像素；不含出血边。",
+        "parameters": [
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "纸张规格，支持 A0–A10、B0–B10，字母大小写均可。",
+            "schema": {
+              "type": "string",
+              "default": "A4",
+              "pattern": "^[aAbB](10|[0-9])$"
+            },
+            "example": "A4"
+          },
+          {
+            "name": "orientation",
+            "in": "query",
+            "required": false,
+            "description": "portrait 为竖版，landscape 为横版。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "portrait",
+                "landscape"
+              ],
+              "default": "portrait"
+            },
+            "example": "portrait"
+          },
+          {
+            "name": "dpi",
+            "in": "query",
+            "required": false,
+            "description": "每英寸像素数，默认为印刷常用的 300。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2400,
+              "default": 300
+            },
+            "example": 300
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ISO 216 公称纸张毫米尺寸及对应的整数像素尺寸。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "convert"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSize"
+                },
+                "example": {
+                  "size": "A4",
+                  "orientation": "portrait",
+                  "dpi": 300,
+                  "width_mm": 210,
+                  "height_mm": 297,
+                  "width_px": 2480,
+                  "height_px": 3508
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/text/url-codec": {
+      "get": {
+        "tags": [
+          "text"
+        ],
+        "operationId": "textUrlCodecCompat",
+        "summary": "URL 组件编解码",
+        "description": "与 /v1/text/url-codec 等价。只处理一个 URL 组件。编码保留 RFC 3986 的未保留字符，其余 UTF-8 字节写作 %HH（空格为 %20）。解码只还原百分号转义，组件中的 + 是字面加号。HTTP 查询本身另有一层表单编码：请用 URLSearchParams 或 curl --data-urlencode，手写 URL 时字面 + 写作 %2B、字面 % 写作 %25。坏转义和无效 UTF-8 均返回 400。",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "description": "要处理的组件文本，可为空，查询解析后最多 4096 个 UTF-8 字节。",
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "example": "昔 +/"
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "description": "encode 为编码，decode 为解码；默认为编码。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "encode",
+                "decode"
+              ],
+              "default": "encode"
+            },
+            "example": "encode"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "单个 URL 组件的 UTF-8 百分号编解码结果。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "text"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlComponentCodec"
+                },
+                "example": {
+                  "mode": "encode",
+                  "result": "%E6%98%94%20%2B%2F",
+                  "input_bytes": 6,
+                  "output_bytes": 18
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/color/contrast": {
+      "get": {
+        "tags": [
+          "convert"
+        ],
+        "operationId": "colorContrastCompat",
+        "summary": "文字与背景的对比度",
+        "description": "与 /v1/color/contrast 等价。按 WCAG 2.2 的相对亮度算法计算不透明前景和背景的文本对比度，并判断普通或大号文字是否达到 AA、AAA。以未四舍五入的数值判定；结果仅评价文本对比度。",
+        "parameters": [
+          {
+            "name": "foreground",
+            "in": "query",
+            "required": true,
+            "description": "前景色，接受 #RGB、#RRGGBB 或现有中英文色名；手写 URL 中 # 要写成 %23。",
+            "schema": {
+              "type": "string"
+            },
+            "example": "#777777"
+          },
+          {
+            "name": "background",
+            "in": "query",
+            "required": true,
+            "description": "背景色，接受相同的不透明格式；带透明度、rgb() 等函数写法均不接受。",
+            "schema": {
+              "type": "string"
+            },
+            "example": "white"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "两种不透明 sRGB 颜色的 WCAG 文本对比度。",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "color"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColorContrast"
+                },
+                "example": {
+                  "foreground": "#777777",
+                  "background": "#ffffff",
+                  "ratio": 4.478089453577214,
+                  "normal": {
+                    "aa": false,
+                    "aaa": false
+                  },
+                  "large": {
+                    "aa": true,
+                    "aaa": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/time/zones": {
+      "get": {
+        "tags": [
+          "time"
+        ],
+        "operationId": "listTimeZonesCompat",
+        "summary": "查找时区",
+        "description": "与 /v1/time/zones 等价。按地区或城市名在时区数据库中搜索，支持不区分大小写的子串和分页；结果可直接传给世界时钟。",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "时区 ID 或地名片段，空格等价于下划线；省略则列出所有时区。最多 128 个 UTF-8 字节。",
+            "schema": {
+              "type": "string"
+            },
+            "example": "New York"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "每页条数。",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "跳过前几条，超出总数返回空列表。",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 0
+            },
+            "example": 0
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查找时区",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "time"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneList"
+                },
+                "example": {
+                  "total": 1,
+                  "offset": 0,
+                  "zones": [
+                    "America/New_York"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/time/world-clock": {
+      "get": {
+        "tags": [
+          "time"
+        ],
+        "operationId": "worldClockCompat",
+        "summary": "多地世界时钟",
+        "description": "与 /v1/time/world-clock 等价。一次比较最多 12 个时区。每个城市使用同一个时刻，并按请求顺序返回当地日期、时分秒、星期和 UTC 偏移，自动计入夏令时。",
+        "parameters": [
+          {
+            "name": "zones",
+            "in": "query",
+            "required": true,
+            "description": "逗号分隔的 IANA 时区（1–12 个），如 Asia/Shanghai,America/New_York。",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "example": "Asia/Shanghai,America/New_York"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "description": "RFC3339（需带偏移）或 Unix 整秒；省略则读取当前时刻。 换算后的当地年份须为四位数（0000–9999）。",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2024-07-01T01:00:00Z"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "多地世界时钟",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "time"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldClock"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/data/statistics": {
+      "get": {
+        "tags": [
+          "data"
+        ],
+        "operationId": "describeNumbersCompat",
+        "summary": "数值样本统计",
+        "description": "与 /v1/data/statistics 等价。汇总公开数值样本，返回总和、均值、中位数与总体标准差。总体标准差使用 N 作为分母；单个样本的标准差为零。",
+        "parameters": [
+          {
+            "name": "values",
+            "in": "query",
+            "required": true,
+            "description": "用英文逗号分隔的 1–200 个有限数值，可用科学计数法；每个数的绝对值不超过 10¹²，整个参数最多 4096 个 UTF-8 字节。",
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "example": "2,4,4,4,5,5,7,9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "数值样本统计",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "data"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/Statistics"
+                },
+                "example": {
+                  "count": 8,
+                  "min": 2,
+                  "max": 9,
+                  "sum": 40,
+                  "mean": 5,
+                  "median": 4.5,
+                  "population_stddev": 2
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/poetry/daily": {
+      "get": {
+        "tags": [
+          "poetry"
+        ],
+        "operationId": "poetryDailyCompat",
+        "summary": "每日古诗",
+        "description": "与 /v1/poetry/daily 等价。古诗模块默认关闭，此时返回 501 module_disabled；可在 /v1/health 查看 modules.poetry。启用后按当地日期从内置唐宋诗选中轮换完整原诗；指定同一个公历日期时，所有读者得到同一首。",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "可选公历日期，格式 YYYY-MM-DD，年份为 0001 至 9999；省略时使用 tz 对应的今天。",
+            "example": "2026-09-01"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "IANA 时区名，用于计算当地的今天，默认使用实例配置的时区；显式指定 date 时仅回显时区。",
+            "example": "Asia/Shanghai"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "用于选诗的日期、时区和一首完整古诗",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "poetry"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPoem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          }
+        }
+      }
+    },
+    "/api/v1/poetry/search": {
+      "get": {
+        "tags": [
+          "poetry"
+        ],
+        "operationId": "poetrySearchCompat",
+        "summary": "查找古诗",
+        "description": "与 /v1/poetry/search 等价。古诗模块默认关闭，此时返回 501 module_disabled；可在 /v1/health 查看 modules.poetry。启用后可按题名、作者或诗句检索；省略检索词可浏览选集。无匹配或超过末页时返回空数组，total 为分页前的匹配数。",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "最多 64 个字符，匹配诗题、作者或诗句原文，保留原文标点；首尾空白忽略，空词表示浏览全部。",
+            "example": "明月"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            },
+            "description": "从 1 开始的页码，最大 10000。",
+            "example": 1
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            },
+            "description": "每页返回的诗数，默认 10，最多 20。",
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本页参数、匹配总数及本页的完整古诗",
+            "headers": {
+              "X-Xishu-Module": {
+                "schema": {
+                  "const": "poetry"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoemSearch"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "$ref": "#/components/responses/Disabled"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2862,6 +5719,12 @@
             "misc",
             "image",
             "district",
+            "pinyin",
+            "color",
+            "classroom",
+            "calendar",
+            "poetry",
+            "data",
             "unknown"
           ]
         }
@@ -3040,7 +5903,17 @@
           "time",
           "weather",
           "quote",
-          "almanac"
+          "almanac",
+          "poetry"
+        ],
+        "examples": [
+          {
+            "time": true,
+            "weather": true,
+            "quote": false,
+            "almanac": true,
+            "poetry": false
+          }
         ],
         "additionalProperties": false,
         "properties": {
@@ -3057,8 +5930,13 @@
             "description": "quote 模块是否启用。"
           },
           "almanac": {
-            "const": false,
-            "description": "almanac 模块是否启用；v1 恒为 false。"
+            "type": "boolean",
+            "description": "农历黄历模块是否启用。"
+          },
+          "poetry": {
+            "type": "boolean",
+            "default": false,
+            "description": "古诗模块是否启用，默认关闭。旧配置缺少此项时也为 false；显式设置 modules.poetry 为 true 并重启才启用。"
           }
         }
       },
@@ -3082,7 +5960,7 @@
             "description": "服务英文名。"
           },
           "version": {
-            "const": "26.0.0",
+            "const": "26.1.0",
             "description": "语义化版本号。"
           },
           "time": {
@@ -3578,8 +6456,8 @@
           },
           "offset": {
             "type": "string",
-            "pattern": "^[+-][0-9]{2}:[0-9]{2}$",
-            "description": "UTC 偏移，形如 +08:00。"
+            "pattern": "^[+-][0-9]{2}:[0-9]{2}(:[0-9]{2})?$",
+            "description": "UTC 偏移，形如 +08:00；历史时区偏移可能含秒。"
           },
           "utc_offset_seconds": {
             "type": "integer",
@@ -4274,13 +7152,1011 @@
             "description": "按 to 格式给出的字符串，直接可用。"
           }
         }
+      },
+      "Countdown": {
+        "type": "object",
+        "required": [
+          "at_ms",
+          "target_ms",
+          "delta_ms",
+          "status",
+          "days",
+          "hours",
+          "minutes",
+          "seconds",
+          "milliseconds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "起算时刻的 Unix 毫秒时间戳。"
+          },
+          "target_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "目标时刻的 Unix 毫秒时间戳。"
+          },
+          "delta_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "目标时刻减起算时刻的毫秒数；已过期为负值。"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "future",
+              "now",
+              "past"
+            ],
+            "description": "目标在起算时刻之后为 future，同一毫秒为 now，之前为 past。"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "时间差绝对值中的整天数，每天按 24 小时算。"
+          },
+          "hours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23,
+            "description": "扣除整天后剩余的小时数。"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 59,
+            "description": "扣除整小时后剩余的分钟数。"
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 59,
+            "description": "扣除整分钟后剩余的秒数。"
+          },
+          "milliseconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999,
+            "description": "不足一秒的毫秒数。"
+          }
+        },
+        "examples": [
+          {
+            "at_ms": 1788220800250,
+            "target_ms": 1788221100000,
+            "delta_ms": 299750,
+            "status": "future",
+            "days": 0,
+            "hours": 0,
+            "minutes": 4,
+            "seconds": 59,
+            "milliseconds": 750
+          }
+        ]
+      },
+      "SchoolWeek": {
+        "type": "object",
+        "required": [
+          "start",
+          "date",
+          "timezone",
+          "week",
+          "parity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "学期第一周内的锚点日期，原样返回。"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "实际用于计算的当地日期。"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "用于确定当地今天日期的 IANA 时区。"
+          },
+          "week": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "从 1 开始的教学周；早于第一周周一时为 null。"
+          },
+          "parity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "odd",
+              "even",
+              null
+            ],
+            "description": "单周为 odd，双周为 even；学期第一周以前为 null。"
+          }
+        },
+        "examples": [
+          {
+            "start": "2026-09-02",
+            "date": "2026-09-07",
+            "timezone": "Asia/Shanghai",
+            "week": 2,
+            "parity": "even"
+          }
+        ]
+      },
+      "ClassroomGroups": {
+        "type": "object",
+        "required": [
+          "size",
+          "group_count",
+          "groups"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "参与分组的总人数，也是最大座号。"
+          },
+          "group_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "实际分出的组数，不超过总人数。"
+          },
+          "groups": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 200,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              }
+            },
+            "description": "按组号从 1 开始排列的座号数组。每个座号恰好出现一次；不能均分时，排在前面的组多一人。"
+          }
+        },
+        "examples": [
+          {
+            "size": 8,
+            "group_count": 3,
+            "groups": [
+              [
+                5,
+                1,
+                8
+              ],
+              [
+                7,
+                4,
+                2
+              ],
+              [
+                3,
+                6
+              ]
+            ]
+          }
+        ]
+      },
+      "CalendarGridDay": {
+        "type": "object",
+        "required": [
+          "date",
+          "weekday",
+          "is_weekend",
+          "in_month"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "此格对应的公历日期；补齐周时可能来自相邻月份。"
+          },
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7,
+            "description": "ISO 星期，周一为 1，周日为 7。"
+          },
+          "is_weekend": {
+            "type": "boolean",
+            "description": "周六或周日为 true，与法定节假日无关。"
+          },
+          "in_month": {
+            "type": "boolean",
+            "description": "此格日期是否属于所选月份。"
+          }
+        },
+        "examples": [
+          {
+            "date": "2020-12-28",
+            "weekday": 1,
+            "is_weekend": false,
+            "in_month": false
+          }
+        ]
+      },
+      "CalendarGridWeek": {
+        "type": "object",
+        "required": [
+          "iso_year",
+          "iso_week",
+          "days"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "iso_year": {
+            "type": "integer",
+            "minimum": 1899,
+            "maximum": 2101,
+            "description": "ISO 周所属年份，在元旦附近可能不同于公历年份。"
+          },
+          "iso_week": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 53,
+            "description": "这一行对应的 ISO 周序号。"
+          },
+          "days": {
+            "type": "array",
+            "minItems": 7,
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/CalendarGridDay"
+            },
+            "description": "完整的一周，从周一到周日。"
+          }
+        }
+      },
+      "CalendarMonth": {
+        "type": "object",
+        "required": [
+          "month",
+          "timezone",
+          "day_count",
+          "weeks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(19[0-9]{2}|20[0-9]{2}|2100)-(0[1-9]|1[0-2])$",
+            "description": "实际查询月份，格式 YYYY-MM。"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "确定当地日期所用的 IANA 时区。"
+          },
+          "day_count": {
+            "type": "integer",
+            "minimum": 28,
+            "maximum": 31,
+            "description": "这个月的公历天数，不含相邻月份的补齐格。"
+          },
+          "weeks": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 6,
+            "items": {
+              "$ref": "#/components/schemas/CalendarGridWeek"
+            },
+            "description": "覆盖所选月份的完整周，按日期递增；只补齐首尾，不强制凑满六行。"
+          }
+        }
+      },
+      "CalendarWorkdays": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "days",
+          "workdays",
+          "weekend_days"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "开始日期，参与计数。"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "结束日期，参与计数。"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "包含首尾在内的总天数。"
+          },
+          "workdays": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "区间内周一至周五的天数，不做法定节假日调整。"
+          },
+          "weekend_days": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "区间内周六、周日的天数。"
+          }
+        },
+        "examples": [
+          {
+            "from": "2024-02-29",
+            "to": "2024-03-04",
+            "days": 5,
+            "workdays": 3,
+            "weekend_days": 2
+          }
+        ]
+      },
+      "CalendarOffset": {
+        "type": "object",
+        "required": [
+          "date",
+          "amount",
+          "unit",
+          "result",
+          "weekday"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "起算日期。"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -36500,
+            "maximum": 36500,
+            "description": "偏移天数；正数向后，负数向前，零保持原日期。"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "days",
+              "weekdays"
+            ],
+            "description": "实际使用的偏移单位，分别为自然日和周一至周五。"
+          },
+          "result": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "按给定方向和单位偏移后的日期。"
+          },
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7,
+            "description": "结果日期的 ISO 星期，周一为 1，周日为 7。"
+          }
+        },
+        "examples": [
+          {
+            "date": "2024-03-01",
+            "amount": 1,
+            "unit": "weekdays",
+            "result": "2024-03-04",
+            "weekday": 1
+          }
+        ]
+      },
+      "CalendarSolarTerm": {
+        "type": "object",
+        "required": [
+          "name",
+          "date"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "节气中文名称。"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "节气在东八区所落的公历日期。"
+          }
+        },
+        "examples": [
+          {
+            "name": "清明",
+            "date": "2024-04-04"
+          }
+        ]
+      },
+      "CalendarSolarTerms": {
+        "type": "object",
+        "required": [
+          "year",
+          "timezone",
+          "source",
+          "terms"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "year": {
+            "type": "integer",
+            "minimum": 1900,
+            "maximum": 2100,
+            "description": "查询的公历年份。"
+          },
+          "timezone": {
+            "type": "string",
+            "const": "UTC+08:00",
+            "description": "确定节气日期的时区，固定东八区。"
+          },
+          "source": {
+            "type": "string",
+            "const": "lunar-rs",
+            "description": "节气历算所用的本地算法库。"
+          },
+          "terms": {
+            "type": "array",
+            "minItems": 24,
+            "maxItems": 24,
+            "items": {
+              "$ref": "#/components/schemas/CalendarSolarTerm"
+            },
+            "description": "按公历日期递增的 24 个节气，从一月小寒到十二月冬至。"
+          }
+        }
+      },
+      "CalendarPeriod": {
+        "type": "object",
+        "required": [
+          "day",
+          "total",
+          "remaining"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 366,
+            "description": "今天或所选日期在周期中的第几天，从 1 起。"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 366,
+            "description": "该周、月或年的总天数。"
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "此日期之后的剩余天数，不含该日。"
+          }
+        }
+      },
+      "CalendarProgress": {
+        "type": "object",
+        "required": [
+          "date",
+          "timezone",
+          "week",
+          "month",
+          "year"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "用于进度计算的实际日期。"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "确定当地日期所用的 IANA 时区。"
+          },
+          "week": {
+            "$ref": "#/components/schemas/CalendarPeriod",
+            "description": "周一开始、周日结束的周进度。"
+          },
+          "month": {
+            "$ref": "#/components/schemas/CalendarPeriod",
+            "description": "所选日期所在公历月的进度。"
+          },
+          "year": {
+            "$ref": "#/components/schemas/CalendarPeriod",
+            "description": "所选日期所在公历年的进度，按实际闰年计算。"
+          }
+        },
+        "examples": [
+          {
+            "date": "2024-02-29",
+            "timezone": "Asia/Shanghai",
+            "week": {
+              "day": 4,
+              "total": 7,
+              "remaining": 3
+            },
+            "month": {
+              "day": 29,
+              "total": 29,
+              "remaining": 0
+            },
+            "year": {
+              "day": 60,
+              "total": 366,
+              "remaining": 306
+            }
+          }
+        ]
+      },
+      "RadixConversion": {
+        "type": "object",
+        "description": "整数进制转换结果；输入和值的输出均为字符串。",
+        "required": [
+          "value",
+          "from",
+          "to",
+          "result"
+        ],
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "原始整数字符串（保留输入拼写）。"
+          },
+          "from": {
+            "type": "integer",
+            "description": "输入进制。",
+            "minimum": 2,
+            "maximum": 36
+          },
+          "to": {
+            "type": "integer",
+            "description": "输出进制。",
+            "minimum": 2,
+            "maximum": 36
+          },
+          "result": {
+            "type": "string",
+            "description": "转换后的整数字符串；字母大写，无前导零，零统一写作 0。"
+          }
+        }
+      },
+      "AspectRatio": {
+        "type": "object",
+        "description": "原始宽高、最简整数比例与缩放后的像素尺寸。",
+        "required": [
+          "width",
+          "height",
+          "ratio_width",
+          "ratio_height",
+          "ratio",
+          "scaled_width",
+          "scaled_height"
+        ],
+        "properties": {
+          "width": {
+            "type": "integer",
+            "description": "原始宽度，单位为像素。",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "height": {
+            "type": "integer",
+            "description": "原始高度，单位为像素。",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "ratio_width": {
+            "type": "integer",
+            "description": "约分后宽度对应的整数。",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "ratio_height": {
+            "type": "integer",
+            "description": "约分后高度对应的整数。",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "ratio": {
+            "type": "string",
+            "description": "最简宽高比文本，例如 16:9。"
+          },
+          "scaled_width": {
+            "type": "integer",
+            "description": "缩放后的整数宽度；未传目标尺寸时等于原宽。",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "scaled_height": {
+            "type": "integer",
+            "description": "缩放后的整数高度；未传目标尺寸时等于原高。",
+            "minimum": 1,
+            "maximum": 1000000000000
+          }
+        }
+      },
+      "PaperSize": {
+        "type": "object",
+        "description": "ISO 216 公称纸张毫米尺寸及对应的整数像素尺寸。",
+        "required": [
+          "size",
+          "orientation",
+          "dpi",
+          "width_mm",
+          "height_mm",
+          "width_px",
+          "height_px"
+        ],
+        "properties": {
+          "size": {
+            "type": "string",
+            "description": "标准纸张规格，统一用大写。"
+          },
+          "orientation": {
+            "type": "string",
+            "description": "纸张方向：竖版或横版。",
+            "enum": [
+              "portrait",
+              "landscape"
+            ]
+          },
+          "dpi": {
+            "type": "integer",
+            "description": "每英寸像素数。",
+            "minimum": 1,
+            "maximum": 2400
+          },
+          "width_mm": {
+            "type": "integer",
+            "description": "所选方向的纸张宽度（毫米）。",
+            "minimum": 1
+          },
+          "height_mm": {
+            "type": "integer",
+            "description": "所选方向的纸张高度（毫米）。",
+            "minimum": 1
+          },
+          "width_px": {
+            "type": "integer",
+            "description": "按 DPI 换算并四舍五入的宽度（像素）。",
+            "minimum": 1
+          },
+          "height_px": {
+            "type": "integer",
+            "description": "按 DPI 换算并四舍五入的高度（像素）。",
+            "minimum": 1
+          }
+        }
+      },
+      "UrlComponentCodec": {
+        "type": "object",
+        "description": "单个 URL 组件的 UTF-8 百分号编解码结果。",
+        "required": [
+          "mode",
+          "result",
+          "input_bytes",
+          "output_bytes"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "本次执行的模式。",
+            "enum": [
+              "encode",
+              "decode"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "description": "编码结果或严格解码后的原始文本。"
+          },
+          "input_bytes": {
+            "type": "integer",
+            "description": "查询解析后、组件转换前的输入字节数（UTF-8）。",
+            "minimum": 0,
+            "maximum": 4096
+          },
+          "output_bytes": {
+            "type": "integer",
+            "description": "结果的 UTF-8 字节数。",
+            "minimum": 0,
+            "maximum": 12288
+          }
+        }
+      },
+      "ContrastGrades": {
+        "type": "object",
+        "description": "给定字号类别的 WCAG 文本对比度判定。",
+        "required": [
+          "aa",
+          "aaa"
+        ],
+        "properties": {
+          "aa": {
+            "type": "boolean",
+            "description": "是否达到这一字号的 AA 级文本对比度要求。"
+          },
+          "aaa": {
+            "type": "boolean",
+            "description": "是否达到这一字号的 AAA 级文本对比度要求。"
+          }
+        }
+      },
+      "ColorContrast": {
+        "type": "object",
+        "description": "两种不透明 sRGB 颜色的 WCAG 文本对比度。",
+        "required": [
+          "foreground",
+          "background",
+          "ratio",
+          "normal",
+          "large"
+        ],
+        "properties": {
+          "foreground": {
+            "type": "string",
+            "description": "前景色的标准小写六位十六进制色值。"
+          },
+          "background": {
+            "type": "string",
+            "description": "背景色的标准小写六位十六进制色值。"
+          },
+          "ratio": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 21,
+            "description": "未为了显示而四舍五入的对比度；数值 4.5 表示 4.5:1。"
+          },
+          "normal": {
+            "$ref": "#/components/schemas/ContrastGrades",
+            "description": "普通文字：AA 至少为 4.5:1，AAA 至少为 7:1。"
+          },
+          "large": {
+            "$ref": "#/components/schemas/ContrastGrades",
+            "description": "大号文字：AA 至少为 3:1，AAA 至少为 4.5:1；大号指 18pt 及以上或加粗的 14pt 及以上。"
+          }
+        }
+      },
+      "ZoneList": {
+        "type": "object",
+        "required": [
+          "total",
+          "offset",
+          "zones"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "分页前的匹配数量。"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "跳过的结果数。"
+          },
+          "zones": {
+            "type": "array",
+            "description": "按名称排序的 IANA 时区名。",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "WorldClock": {
+        "type": "object",
+        "required": [
+          "timestamp",
+          "clocks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "timestamp": {
+            "type": "integer",
+            "description": "所有时区共同对应的 Unix 秒。"
+          },
+          "clocks": {
+            "type": "array",
+            "description": "按输入次序排列的各地时钟。",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "$ref": "#/components/schemas/TimeSide"
+            }
+          }
+        }
+      },
+      "Statistics": {
+        "type": "object",
+        "required": [
+          "count",
+          "min",
+          "max",
+          "sum",
+          "mean",
+          "median",
+          "population_stddev"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "样本数量。"
+          },
+          "min": {
+            "type": "number",
+            "description": "最小值。"
+          },
+          "max": {
+            "type": "number",
+            "description": "最大值。"
+          },
+          "sum": {
+            "type": "number",
+            "description": "样本之和。"
+          },
+          "mean": {
+            "type": "number",
+            "description": "算术平均值。"
+          },
+          "median": {
+            "type": "number",
+            "description": "中位数；偶数个样本取中间两项的均值。"
+          },
+          "population_stddev": {
+            "type": "number",
+            "description": "总体标准差。"
+          }
+        }
+      },
+      "Poem": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "author",
+          "dynasty",
+          "lines"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "诗的稳定标识，可用于本地收藏或去重。",
+            "pattern": "^[a-z0-9-]+$",
+            "example": "jing-ye-si"
+          },
+          "title": {
+            "type": "string",
+            "description": "诗题，采用选本的通行题名。",
+            "example": "静夜思"
+          },
+          "author": {
+            "type": "string",
+            "description": "诗人的中文姓名。",
+            "example": "李白"
+          },
+          "dynasty": {
+            "type": "string",
+            "description": "作者所属朝代的中文简称。",
+            "example": "唐"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "按原文顺序分行的完整诗句；每行自带标点，适合直接分行排版。",
+            "example": [
+              "床前明月光，",
+              "疑是地上霜。",
+              "举头望明月，",
+              "低头思故乡。"
+            ]
+          }
+        }
+      },
+      "DailyPoem": {
+        "type": "object",
+        "required": [
+          "date",
+          "timezone",
+          "poem"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "用于选诗的公历日期。",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "用于确定当地日期的 IANA 时区名。",
+            "example": "Asia/Shanghai"
+          },
+          "poem": {
+            "$ref": "#/components/schemas/Poem",
+            "description": "所选日期对应的完整古诗。"
+          }
+        }
+      },
+      "PoemSearch": {
+        "type": "object",
+        "required": [
+          "q",
+          "page",
+          "page_size",
+          "total",
+          "results"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "去除首尾空白后的检索词；空串表示浏览全部。"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "本次请求的页码，从 1 开始。"
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "每页最多返回的诗数。"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "符合检索条件的全部诗数，与页码无关。"
+          },
+          "results": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/Poem"
+            },
+            "description": "按选集原顺序返回的本页古诗；无匹配或页码超过末页时为空。"
+          }
+        }
       }
     }
   },
   "tags": [
     {
       "name": "time",
-      "description": "时间与时区：当前时间、时区换算"
+      "description": "时间与时区：校时、时区搜索与换算、世界时钟、倒计时"
     },
     {
       "name": "weather",
@@ -4288,19 +8164,27 @@
     },
     {
       "name": "quote",
-      "description": "语录：随机语录与每日固定语录"
+      "description": "语录：随机语录、每日固定语录、分类及数量"
     },
     {
       "name": "almanac",
       "description": "农历：黄历宜忌、节气与干支"
     },
     {
+      "name": "calendar",
+      "description": "公历与节气：月视图、工作日统计、日期偏移、年度二十四节气和周月年进度"
+    },
+    {
+      "name": "classroom",
+      "description": "课堂工具：教学周、单双周与匿名座号随机分组"
+    },
+    {
       "name": "text",
-      "description": "文本工具：Base64 编解码、MD5/SHA 摘要、字数统计、拼音"
+      "description": "文本工具：Base64、哈希、字数统计、拼音和 URL 组件编解码"
     },
     {
       "name": "convert",
-      "description": "转换：JSON 格式化压缩、单位换算、颜色格式、文本转二维码"
+      "description": "换算与排版：单位、进制、宽高比、纸张、颜色、二维码与 JSON"
     },
     {
       "name": "misc",
@@ -4309,6 +8193,14 @@
     {
       "name": "network",
       "description": "网络工具（v1 预留，暂无接口）"
+    },
+    {
+      "name": "poetry",
+      "description": "可选古诗模块，默认关闭；启用后可按日取诗，或按题名、作者、诗句检索。"
+    },
+    {
+      "name": "data",
+      "description": "数据工具：公开数值样本的描述统计。"
     }
   ]
 }

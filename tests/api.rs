@@ -105,7 +105,9 @@ async fn weather_stub() -> (String, Arc<AtomicUsize>) {
 }
 
 fn client() -> reqwest::Client {
-    reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).build().unwrap()
+    // 兼容路径应直接返回 200；自动跟随跳转会把意外的 301/302 误判成成功。
+    reqwest::Client::builder().redirect(reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_secs(10)).build().unwrap()
 }
 
 async fn get_json(url: &str) -> (reqwest::StatusCode, Value, reqwest::header::HeaderMap) {
@@ -484,11 +486,22 @@ async fn api_stays_untouched_with_or_without_landing_page() {
         assert_eq!(headers["x-xishu-module"], "quote");
         assert_eq!(headers[header::CONTENT_TYPE], "application/json; charset=utf-8");
 
-        // 优先级：/v1 下不存在的路径仍是 API 的 JSON 404，不会被 index.html 顶掉。
-        let (status, body, headers) = get_json(&format!("{url}/v1/does-not-exist")).await;
-        assert_eq!(status, reqwest::StatusCode::NOT_FOUND);
-        assert_eq!(body["error"]["code"], "not_found");
-        assert_eq!(headers["x-xishu-module"], "unknown");
+        // 只有前缀、结尾斜线或没注册的接口，都不能被 SPA 的 index.html 顶掉。
+        for path in ["/v1", "/v1/", "/api/v1", "/api/v1/", "/v1/does-not-exist", "/api/v1/does-not-exist"] {
+            let (status, body, headers) = get_json(&format!("{url}{path}")).await;
+            assert_eq!(status, reqwest::StatusCode::NOT_FOUND, "{path}, with_www={with_www}");
+            assert_eq!(body["error"]["code"], "not_found");
+            assert_eq!(headers["x-xishu-module"], "unknown");
+            assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+        }
+        for (path, module) in [("/v1/time", "time"), ("/api/v1/classroom/groups", "classroom")] {
+            let response = client().post(format!("{url}{path}")).send().await.unwrap();
+            assert_eq!(response.status(), reqwest::StatusCode::METHOD_NOT_ALLOWED, "{path}");
+            assert_eq!(response.headers()["x-xishu-module"], module);
+            assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+            let body: Value = response.json().await.unwrap();
+            assert_eq!(body["error"]["code"], "bad_request");
+        }
     }
 }
 
@@ -573,8 +586,7 @@ async fn quote_metadata_matches_catalog() {
     assert_eq!(count_body["categories"][expected[0].as_str()].as_u64().unwrap() as usize, counts[&expected[0]]);
 
     let query = q(&[("category", expected[0].as_str())]);
-    let (status, one_body, _) = get_json(&format!("{url}/v1/quote/count?{query}")).await;
-    assert_eq!(status, reqwest::StatusCode::OK);
+    let one_body = assert_compat(&url, &format!("/quote/count?{query}")).await;
     assert_eq!(one_body["category"].as_str().unwrap(), expected[0]);
     assert_eq!(one_body["count"].as_u64().unwrap() as usize, counts[&expected[0]]);
 
@@ -774,9 +786,11 @@ async fn time_almanac_and_openapi_shapes() {
     assert_eq!(health["version"], env!("CARGO_PKG_VERSION"));
 
     // openapi 静态文档可用且是 3.1。
-    let (status, spec, _) = get_json(&format!("{url}/v1/openapi.json")).await;
+    let (status, spec, headers) = get_json(&format!("{url}/v1/openapi.json")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "application/json; charset=utf-8");
     assert_eq!(spec["openapi"], "3.1.0");
+    assert_eq!(spec["info"]["version"], env!("CARGO_PKG_VERSION"));
     for path in ["/v1/health", "/v1/time", "/v1/weather", "/v1/quote", "/v1/almanac", "/api/v1/quote"] {
         assert!(spec["paths"].get(path).is_some(), "OpenAPI 缺少 {path}");
     }
@@ -1368,16 +1382,29 @@ async fn compat_path_shares_new_tool_bucket() {
     let mut config = test_config();
     config.ratelimit.enabled = true;
     config.ratelimit.per_minute = 30;
-    config.ratelimit.per_module.insert("text".to_string(), 2);
+    for module in ["text", "time", "classroom"] {
+        config.ratelimit.per_module.insert(module.to_string(), 2);
+    }
     let url = serve(app(state_with(MockSearch::new(None), config))).await;
     let me = "198.51.100.63";
-    let path = format!("/text/hash?{}", q(&[("text", "abc")]));
-
-    assert_eq!(get_as(&format!("{url}/v1{path}"), me).await.0, reqwest::StatusCode::OK);
-    assert_eq!(get_as(&format!("{url}/api/v1{path}"), me).await.0, reqwest::StatusCode::OK);
-    let (status, body, _) = get_as(&format!("{url}/api/v1{path}"), me).await;
-    assert_eq!(status, reqwest::StatusCode::TOO_MANY_REQUESTS, "/api/v1 不能变成绕过限流的后门");
-    assert_eq!(body["error"]["code"], "rate_limited");
+    // 同一 IP 换模块可继续用；换前缀、换同模块的具体接口不能重置额度。
+    for (module, first, second) in [
+        ("text", "/text/hash?text=abc", "/text/count?text=abc"),
+        ("classroom", "/classroom/school-week?start=2026-09-02", "/classroom/groups?size=5&groups=2"),
+        ("time", "/time/countdown?target=0&at=1", "/time"),
+    ] {
+        for path in [format!("{url}/v1{first}"), format!("{url}/api/v1{second}")] {
+            let (status, _, headers) = get_as(&path, me).await;
+            assert_eq!(status, reqwest::StatusCode::OK, "{path}");
+            assert_eq!(headers["x-xishu-module"], module);
+            assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+        }
+        let (status, body, headers) = get_as(&format!("{url}/api/v1{first}"), me).await;
+        assert_eq!(status, reqwest::StatusCode::TOO_MANY_REQUESTS, "{module} 的两个前缀应共用桶");
+        assert_eq!(body["error"]["code"], "rate_limited");
+        assert_eq!(headers["x-xishu-module"], module);
+        assert!(headers.contains_key(header::RETRY_AFTER));
+    }
 }
 
 #[tokio::test]
@@ -1386,7 +1413,7 @@ async fn openapi_tags_cover_every_operation() {
     let (status, spec, _) = get_json(&format!("{url}/v1/openapi.json")).await;
     assert_eq!(status, reqwest::StatusCode::OK);
 
-    let allowed = ["time", "weather", "quote", "text", "convert", "misc", "network", "almanac"];
+    let allowed = ["time", "weather", "quote", "text", "convert", "misc", "network", "almanac", "classroom", "calendar", "poetry", "data"];
     let tags = spec["tags"].as_array().expect("顶层 tags 应是数组");
     assert_eq!(tags.len(), allowed.len(), "落地页按 tags 分组，slug 集合必须固定");
     for tag in tags {
@@ -1398,9 +1425,12 @@ async fn openapi_tags_cover_every_operation() {
 
     let expected = [
         ("/v1/health", "misc"),
+        ("/v1/openapi.json", "misc"),
         ("/v1/time", "time"),
         ("/v1/weather", "weather"),
         ("/v1/quote", "quote"),
+        ("/v1/quote/categories", "quote"),
+        ("/v1/quote/count", "quote"),
         ("/v1/almanac", "almanac"),
         ("/v1/text/base64", "text"),
         ("/v1/text/hash", "text"),
@@ -1408,19 +1438,37 @@ async fn openapi_tags_cover_every_operation() {
         ("/v1/convert/json", "convert"),
         ("/v1/convert/units", "convert"),
         ("/v1/time/convert", "time"),
+        ("/v1/time/countdown", "time"),
         ("/v1/misc/date-diff", "misc"),
         ("/v1/misc/random", "misc"),
         ("/v1/image/qrcode", "convert"),
         ("/v1/district", "misc"),
         ("/v1/pinyin", "text"),
         ("/v1/color", "convert"),
+        ("/v1/classroom/school-week", "classroom"),
+        ("/v1/classroom/groups", "classroom"),
+        ("/v1/calendar/month", "calendar"),
+        ("/v1/calendar/workdays", "calendar"),
+        ("/v1/calendar/offset", "calendar"),
+        ("/v1/calendar/solar-terms", "calendar"),
+        ("/v1/calendar/progress", "calendar"),
+        ("/v1/time/world-clock", "time"),
+        ("/v1/time/zones", "time"),
+        ("/v1/poetry/daily", "poetry"),
+        ("/v1/poetry/search", "poetry"),
+        ("/v1/convert/radix", "convert"),
+        ("/v1/convert/aspect-ratio", "convert"),
+        ("/v1/convert/paper", "convert"),
+        ("/v1/text/url-codec", "text"),
+        ("/v1/color/contrast", "convert"),
+        ("/v1/data/statistics", "data"),
     ];
     for (path, tag) in expected {
         let operation = &spec["paths"][path]["get"];
         assert_eq!(operation["tags"][0], tag, "{path} 的 tag");
         assert!(operation["operationId"].is_string(), "{path} 缺少 operationId");
-        // health 历来没有 /api/v1 别名，其余新老接口都要有同 handler 的兼容路径。
-        if path == "/v1/health" {
+        // 健康状态与规范文档只用主路径，业务接口都要有同 handler 的兼容路径。
+        if matches!(path, "/v1/health" | "/v1/openapi.json") {
             continue;
         }
         let alias = path.replacen("/v1", "/api/v1", 1);
@@ -1432,10 +1480,14 @@ async fn openapi_tags_cover_every_operation() {
         assert!(description.starts_with(&format!("与 {path} 等价")), "{alias} 应说明与 {path} 等价：{description}");
     }
 
+    // operationId 会成为 SDK 的方法名；主路径和别名也要能分别生成。
+    let mut operation_ids = std::collections::HashSet::new();
     // 中文可读性：只看 openapi.json 就能拼出接口页（标题 + 说明 + 参数表 + 字段表）。
     let cjk = |text: &str| text.chars().any(|ch| ('\u{4e00}'..='\u{9fff}').contains(&ch));
     for (path, item) in spec["paths"].as_object().unwrap() {
         let operation = &item["get"];
+        let id = operation["operationId"].as_str().filter(|id| !id.is_empty()).expect("缺少 operationId");
+        assert!(operation_ids.insert(id), "{path} 的 operationId {id} 重复");
         let summary = operation["summary"].as_str().unwrap_or("");
         assert!(cjk(summary), "{path} 的 summary 必须是中文短标题：{summary}");
         assert!(!summary.contains("/v1") && !summary.contains("GET"), "{path} 的 summary 不应只是路径：{summary}");
@@ -1654,6 +1706,206 @@ async fn color_converts_between_formats_and_rejects_garbage() {
     }
 }
 
+// ---------------------------------------------------------------- 时钟和课堂接口
+
+#[tokio::test]
+async fn calendar_and_layout_examples_work_on_both_prefixes() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    for (path, module) in [
+        ("/calendar/month?month=2024-02", "calendar"),
+        ("/calendar/workdays?from=2024-02-28&to=2024-03-04", "calendar"),
+        ("/calendar/offset?date=2024-03-01&amount=1&unit=weekdays", "calendar"),
+        ("/calendar/solar-terms?year=2024", "calendar"),
+        ("/calendar/progress?date=2024-02-29", "calendar"),
+        ("/convert/radix?value=9007199254740993&from=10&to=16", "convert"),
+        ("/convert/aspect-ratio?width=1920&height=1080&target_width=1280", "convert"),
+        ("/convert/paper?size=A4&orientation=portrait&dpi=300", "convert"),
+        ("/text/url-codec?mode=decode&text=%25E6%2598%2594%252B", "text"),
+        ("/color/contrast?foreground=%23777777&background=white", "color"),
+    ] {
+        let (status, body, _) = get_json(&format!("{url}/v1{path}")).await;
+        let (alias_status, alias_body, headers) = get_json(&format!("{url}/api/v1{path}")).await;
+        assert_eq!((status.as_u16(), alias_status.as_u16()), (200, 200), "{path}: {body}");
+        assert_eq!(body, alias_body, "{path}");
+        assert_eq!(headers["x-xishu-module"], module);
+    }
+}
+
+#[tokio::test]
+async fn old_config_without_poetry_disables_both_routes_and_keeps_quotes_available() {
+    let config: Config = serde_json::from_value(serde_json::json!({
+        "modules": {"time": true, "weather": true, "quote": true, "almanac": true},
+        "ratelimit": {"enabled": false}
+    })).expect("旧配置没有 poetry 字段也应正常启动");
+    let url = serve(app(state_with(MockSearch::new(None), config))).await;
+    let (status, health, _) = get_json(&format!("{url}/v1/health")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(health["modules"]["poetry"], false);
+    assert_eq!(health["modules"]["quote"], true);
+
+    for prefix in ["/v1", "/api/v1"] {
+        for path in [
+            "/poetry/daily?date=2024-02-29", "/poetry/search?page_size=1",
+            "/poetry/daily?date=invalid", "/poetry/search?page_size=0",
+        ] {
+            let (status, body, headers) = get_json(&format!("{url}{prefix}{path}")).await;
+            assert_eq!(status, reqwest::StatusCode::NOT_IMPLEMENTED, "{prefix}{path}");
+            assert_eq!(body["error"]["code"], "module_disabled");
+            assert_eq!(headers["x-xishu-module"], "poetry");
+            assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+        }
+    }
+    let (status, quote, _) = get_json(&format!("{url}/v1/quote")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert!(quote["value"].as_str().is_some_and(|s| !s.trim().is_empty()));
+}
+
+#[tokio::test]
+async fn poetry_opt_in_serves_daily_and_search_on_both_prefixes() {
+    let mut config = test_config();
+    config.modules.poetry = true;
+    let url = serve(app(state_with(MockSearch::new(None), config))).await;
+    let (status, health, _) = get_json(&format!("{url}/v1/health")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert_eq!(health["modules"]["poetry"], true);
+
+    let daily = assert_compat(&url, "/poetry/daily?date=2024-02-29").await;
+    assert_eq!(daily["date"], "2024-02-29");
+    assert!(daily["poem"]["title"].as_str().is_some_and(|s| !s.is_empty()));
+    let search = assert_compat(&url, "/poetry/search?page_size=1").await;
+    assert_eq!(search["results"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn world_clock_shares_one_instant_across_local_dates() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let result = assert_compat(&url, "/time/zones?q=New%20York").await;
+    assert_eq!(result["zones"][0], "America/New_York");
+    let path = "/time/world-clock?zones=Asia/Shanghai,America/New_York&at=2024-07-01T01:00:00Z";
+    let clocks = &assert_compat(&url, path).await["clocks"];
+    assert_eq!(clocks[0]["date"], "2024-07-01");
+    assert_eq!(clocks[0]["local_time"], "09:00:00");
+    assert_eq!(clocks[1]["date"], "2024-06-30");
+    assert_eq!(clocks[1]["local_time"], "21:00:00");
+    assert_eq!(clocks[1]["utc_offset_seconds"], -14400);
+    for path in ["/time/world-clock?zones=UTC,Mars/Base", "/time/world-clock?zones=", "/time/zones?limit=101",
+                 "/time/world-clock?zones=Asia/Shanghai&at=253402300799"] {
+        assert_eq!(get_json(&format!("{url}/v1{path}")).await.0.as_u16(), 400, "{path}");
+    }
+}
+
+#[tokio::test]
+async fn statistics_summarizes_finite_samples_and_rejects_missing_values() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    let values = assert_compat(&url, "/data/statistics?values=2,4,4,4,5,5,7,9").await;
+    assert_eq!(values["count"], 8);
+    for (key, expected) in [("min", 2.), ("max", 9.), ("sum", 40.), ("mean", 5.), ("median", 4.5), ("population_stddev", 2.)] {
+        assert_eq!(values[key].as_f64(), Some(expected), "{key}");
+    }
+    let single = assert_compat(&url, "/data/statistics?values=-2").await;
+    assert_eq!(single["median"].as_f64(), Some(-2.));
+    assert_eq!(single["population_stddev"].as_f64(), Some(0.));
+    for values in ["", "1,,3", "NaN", "1,1e20"] {
+        assert_eq!(get_json(&format!("{url}/v1/data/statistics?values={values}")).await.0.as_u16(), 400);
+    }
+}
+
+#[tokio::test]
+async fn countdown_measures_elapsed_time_across_offset_changes() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    // 纽约春季拨快一小时：两个本地午夜之间是 23 小时，另保留 250 毫秒。
+    let query = q(&[("at", "2026-03-08T00:00:00.100-05:00"), ("target", "2026-03-09T00:00:00.350-04:00")]);
+    let dst = assert_compat(&url, &format!("/time/countdown?{query}")).await;
+    assert_eq!(dst["status"], "future");
+    assert_eq!(dst["delta_ms"], 82_800_250);
+    assert_eq!(dst["target_ms"].as_i64().unwrap() - dst["at_ms"].as_i64().unwrap(), 82_800_250);
+    for (key, expected) in [("days", 0), ("hours", 23), ("minutes", 0), ("seconds", 0), ("milliseconds", 250)] {
+        assert_eq!(dst[key], expected, "{key}");
+    }
+
+    // Unix 秒和带偏移的时间指向同一条时间线。过去时方向在 delta_ms，分量保持非负。
+    let past = assert_compat(&url, "/time/countdown?target=0&at=1970-01-02T01:02:03.004Z").await;
+    assert_eq!(past, serde_json::json!({
+        "at_ms": 90_123_004, "target_ms": 0, "delta_ms": -90_123_004, "status": "past",
+        "days": 1, "hours": 1, "minutes": 2, "seconds": 3, "milliseconds": 4
+    }));
+    let equal = assert_compat(&url, "/time/countdown?at=0&target=1970-01-01T08:00:00%2B08:00").await;
+    assert_eq!(equal["status"], "now");
+    assert_eq!(equal["delta_ms"], 0);
+    assert_eq!(equal["target_ms"], 0);
+    let (status, live, headers) = get_json(&format!("{url}/v1/time/countdown?target=0")).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
+    assert!(live["at_ms"].as_i64().unwrap() > 0);
+    assert_eq!(live["delta_ms"].as_i64(), live["at_ms"].as_i64().map(|ms| -ms));
+    assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+}
+
+#[tokio::test]
+async fn school_week_changes_on_monday() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    // start 是第一周中的星期三；前一周还没开学，本周的周一到周日都属于第一周。
+    for (date, week, parity) in [
+        ("2026-08-30", None, None),
+        ("2026-08-31", Some(1), Some("odd")),
+        ("2026-09-06", Some(1), Some("odd")),
+        ("2026-09-07", Some(2), Some("even")),
+    ] {
+        let path = format!("/classroom/school-week?start=2026-09-02&date={date}&tz=Asia/Shanghai");
+        let body = assert_compat(&url, &path).await;
+        assert_eq!(body["start"], "2026-09-02");
+        assert_eq!(body["date"], date);
+        assert_eq!(body["timezone"], "Asia/Shanghai");
+        assert_eq!(body["week"], serde_json::json!(week), "{date}");
+        assert_eq!(body["parity"], serde_json::json!(parity), "{date}");
+    }
+}
+
+#[tokio::test]
+async fn classroom_groups_balance_each_seat_once_on_both_paths() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    for prefix in ["/v1", "/api/v1"] {
+        // 随机顺序不能按字节比对；每个座号恰好出现一次，分组人数差至多一人。
+        let (status, body, headers) = get_json(&format!("{url}{prefix}/classroom/groups?size=11&groups=4")).await;
+        assert_eq!(status, reqwest::StatusCode::OK);
+        assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+        assert_eq!(body["size"], 11);
+        assert_eq!(body["group_count"], 4);
+        let groups = body["groups"].as_array().unwrap();
+        let mut sizes = Vec::new();
+        let mut seats = Vec::new();
+        for group in groups {
+            let members = group.as_array().unwrap();
+            sizes.push(members.len());
+            seats.extend(members.iter().map(|seat| seat.as_u64().unwrap()));
+        }
+        sizes.sort_unstable();
+        seats.sort_unstable();
+        assert_eq!(sizes, [2, 3, 3, 3]);
+        assert_eq!(seats, (1..=11).collect::<Vec<_>>());
+    }
+}
+
+#[tokio::test]
+async fn classroom_and_countdown_invalid_queries_use_the_api_error_envelope() {
+    let url = serve(app(state_with(MockSearch::new(None), test_config()))).await;
+    for (path, module) in [
+        ("/v1/classroom/school-week?start=2026-9-2", "classroom"),
+        ("/api/v1/classroom/school-week?start=2026-09-02&tz=Mars/Base", "classroom"),
+        ("/v1/classroom/groups?size=5&groups=6", "classroom"),
+        ("/api/v1/classroom/groups?size=201&groups=2", "classroom"),
+        ("/v1/time/countdown?at=0", "time"),
+        ("/api/v1/time/countdown?target=2026-03-08T02:30:00", "time"),
+        ("/v1/time/countdown?target=0&at=invalid", "time"),
+    ] {
+        let (status, body, headers) = get_json(&format!("{url}{path}")).await;
+        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "{path}");
+        assert_eq!(body["error"]["code"], "bad_request", "{path}");
+        assert!(!body["error"]["hint"].as_str().unwrap().is_empty(), "{path}");
+        assert_eq!(headers["x-xishu-module"], module, "{path}");
+        assert_eq!(headers[header::CACHE_CONTROL], "no-store", "{path}");
+    }
+}
+
 // ---------------------------------------------------------------- CORS
 
 /// 公开只读 API：任何来源都必须能直接调用，且**只能有一个** ACAO 头（重复头会让浏览器报错）。
@@ -1693,6 +1945,10 @@ async fn cors_is_open_to_every_origin_including_errors_and_static() {
         // 允许的头与方法也要给全，浏览器才会真的放行自定义请求头。
         assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_METHODS], "GET, HEAD, OPTIONS");
         assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_HEADERS], "*");
+        let exposed = response.headers()[header::ACCESS_CONTROL_EXPOSE_HEADERS].to_str().unwrap();
+        for name in ["x-xishu-module", "retry-after"] {
+            assert!(exposed.split(',').any(|h| h.trim().eq_ignore_ascii_case(name)), "{path} 应允许浏览器读取 {name}");
+        }
     }
 }
 

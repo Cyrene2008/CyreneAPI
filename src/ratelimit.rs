@@ -7,6 +7,11 @@ struct Bucket {
     last_seen: Instant,
 }
 
+struct BucketTable {
+    entries: HashMap<(IpAddr, String), Bucket>,
+    last_sweep: Instant,
+}
+
 /// 按「客户端 IP + 模块」分桶的令牌桶限流器。
 ///
 /// - 每个模块各自一份桶，`quote` 打满不影响 `time`；
@@ -14,12 +19,15 @@ struct Bucket {
 /// - 额度为 0 的模块（如 `health`）完全不计数、不建桶。
 pub struct RateLimiter {
     config: RateLimitConfig,
-    buckets: Mutex<HashMap<(IpAddr, String), Bucket>>,
+    buckets: Mutex<BucketTable>,
 }
 
 impl RateLimiter {
     pub fn new(config: &RateLimitConfig) -> Self {
-        Self { config: config.clone(), buckets: Mutex::new(HashMap::new()) }
+        Self {
+            config: config.clone(),
+            buckets: Mutex::new(BucketTable { entries: HashMap::new(), last_sweep: Instant::now() }),
+        }
     }
 
     /// 该模块每 IP 每分钟的额度；0 表示不计入限流。
@@ -37,9 +45,14 @@ impl RateLimiter {
         let capacity = f64::from(capacity);
         let per_second = capacity / 60.0;
         let mut buckets = self.buckets.lock().unwrap_or_else(|e| e.into_inner());
-        // 清理空闲 IP，地址只留在内存；IP 由 client_ip::resolve 还原（代理头仅回环来源可信）。
-        buckets.retain(|_, bucket| now.saturating_duration_since(bucket.last_seen) < Duration::from_secs(120));
-        let bucket = buckets.entry((ip, module.to_owned())).or_insert(Bucket { tokens: capacity, last_seen: now });
+        // 由请求触发、每分钟最多清理一次，避免每次取令牌都持锁遍历所有来源。
+        if now.saturating_duration_since(buckets.last_sweep) >= Duration::from_secs(60) {
+            buckets.entries.retain(|_, bucket| now.saturating_duration_since(bucket.last_seen) < Duration::from_secs(120));
+            buckets.last_sweep = now;
+        }
+        let bucket = buckets.entries.entry((ip, module.to_owned())).or_insert(Bucket { tokens: capacity, last_seen: now });
+        // 时间戳取在锁外；并发请求拿锁的顺序可能与到达顺序不同。
+        let now = now.max(bucket.last_seen);
         bucket.tokens = (bucket.tokens + now.saturating_duration_since(bucket.last_seen).as_secs_f64() * per_second).min(capacity);
         bucket.last_seen = now;
         if bucket.tokens >= 1.0 {
@@ -93,6 +106,25 @@ mod tests {
             assert!(limiter.check_at(client, "time", now).is_ok(), "time 应是独立桶");
         }
         assert!(limiter.check_at(client, "time", now).is_err(), "time 自己的 3 次已用完");
+    }
+
+    #[test]
+    fn idle_buckets_expire_but_active_clients_keep_their_quota() {
+        let limiter = RateLimiter::new(&config(2, &[]));
+        let now = Instant::now();
+        let idle = ip("192.0.2.1");
+        let active = ip("192.0.2.2");
+        assert!(limiter.check_at(idle, "calendar", now).is_ok());
+        let later = now + Duration::from_secs(119);
+        assert!(limiter.check_at(active, "calendar", later).is_ok());
+        assert!(limiter.check_at(active, "calendar", later).is_ok());
+        // 另一请求晚拿到锁，不能倒拨补充令牌的时钟。
+        assert!(limiter.check_at(active, "calendar", now).is_err());
+        assert!(limiter.check_at(active, "calendar", later).is_err());
+        assert!(limiter.check_at(active, "calendar", later + Duration::from_secs(60)).is_ok());
+        let table = limiter.buckets.lock().unwrap();
+        assert_eq!(table.entries.len(), 1);
+        assert!(table.entries.contains_key(&(active, "calendar".to_owned())));
     }
 
     #[test]

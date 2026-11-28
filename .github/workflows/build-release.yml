@@ -1,0 +1,131 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  version:
+    name: Read release version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.manifest.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check Cargo and OpenAPI versions
+        id: manifest
+        run: |
+          python3 scripts/sync_openapi_aliases.py --check
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "cyrene-api") | .version')
+          jq -e --arg v "$version" '.info.version == $v and .components.schemas.Health.properties.version.const == $v' assets/openapi.json >/dev/null || {
+            echo "OpenAPI version must match Cargo version $version" >&2; exit 1;
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Test and package ${{ matrix.target }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install musl compiler
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y musl-tools
+      - name: Test and build server
+        run: |
+          cargo test --locked --release --target "$TARGET"
+          cargo build --locked --release --bin xishu --target "$TARGET"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Package and start the extracted server
+        run: python scripts/package_release.py "$TARGET" "$VERSION" "$RUNNER_TEMP/release-assets"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xishu-${{ matrix.target }}
+          path: ${{ runner.temp }}/release-assets/*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub Release
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: release-v${{ needs.version.outputs.version }}
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: xishu-*
+          merge-multiple: true
+          path: release-assets
+      - name: Generate checksums
+        working-directory: release-assets
+        run: sha256sum "xishu-v$VERSION-linux-x86_64-musl.tar.gz" "xishu-v$VERSION-windows-x86_64.zip" > SHA256SUMS
+      - name: Create or update release for the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            tagged=$(git rev-parse "refs/tags/$tag^{commit}")
+            if [[ "$tagged" != "$GITHUB_SHA" ]]; then
+              echo "$tag already points to $tagged; bump the version before publishing $GITHUB_SHA." >&2
+              exit 1
+            fi
+          else
+            git tag "$tag" "$GITHUB_SHA"
+          fi
+          # A non-forced push also rejects a tag created concurrently on another commit.
+          git push origin "refs/tags/$tag:refs/tags/$tag"
+
+          range="$GITHUB_SHA"
+          if previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude "$tag" "$GITHUB_SHA" 2>/dev/null); then
+            range="$previous..$GITHUB_SHA"
+          fi
+          git log --no-merges --format='- %s' "$range" > release-notes.md
+          files=("release-assets/xishu-$tag-linux-x86_64-musl.tar.gz" "release-assets/xishu-$tag-windows-x86_64.zip" release-assets/SHA256SUMS)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+            gh release edit "$tag" --notes-file release-notes.md
+          else
+            gh release create "$tag" "${files[@]}" --verify-tag --title "昔枢 CyreneAPI $tag" --notes-file release-notes.md
+          fi

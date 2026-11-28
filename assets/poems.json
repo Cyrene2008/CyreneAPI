@@ -1,0 +1,218 @@
+[
+  {
+    "id": "jing-ye-si",
+    "title": "静夜思",
+    "author": "李白",
+    "dynasty": "唐",
+    "lines": ["床前明月光，", "疑是地上霜。", "举头望明月，", "低头思故乡。"],
+    "source_url": "https://www.guwendao.net/shiwenv_c35a60c1a8e2.aspx"
+  },
+  {
+    "id": "xiao-chi",
+    "title": "小池",
+    "author": "杨万里",
+    "dynasty": "宋",
+    "lines": ["泉眼无声惜细流，", "树阴照水爱晴柔。", "小荷才露尖尖角，", "早有蜻蜓立上头。"],
+    "source_url": "https://www.guwendao.net/shiwenv_31dd7d07323c.aspx"
+  },
+  {
+    "id": "chun-xiao",
+    "title": "春晓",
+    "author": "孟浩然",
+    "dynasty": "唐",
+    "lines": ["春眠不觉晓，", "处处闻啼鸟。", "夜来风雨声，", "花落知多少。"],
+    "source_url": "https://www.guwendao.net/shiwenv_ccee5691ba93.aspx"
+  },
+  {
+    "id": "ti-xi-lin-bi",
+    "title": "题西林壁",
+    "author": "苏轼",
+    "dynasty": "宋",
+    "lines": ["横看成岭侧成峰，", "远近高低各不同。", "不识庐山真面目，", "只缘身在此山中。"],
+    "source_url": "https://www.guwendao.net/shiwenv_f2f5469a6044.aspx"
+  },
+  {
+    "id": "jiang-xue",
+    "title": "江雪",
+    "author": "柳宗元",
+    "dynasty": "唐",
+    "lines": ["千山鸟飞绝，", "万径人踪灭。", "孤舟蓑笠翁，", "独钓寒江雪。"],
+    "source_url": "https://www.guwendao.net/shiwenv_58313be2d918.aspx"
+  },
+  {
+    "id": "mei-hua",
+    "title": "梅花",
+    "author": "王安石",
+    "dynasty": "宋",
+    "lines": ["墙角数枝梅，", "凌寒独自开。", "遥知不是雪，", "为有暗香来。"],
+    "source_url": "https://www.guwendao.net/shiwenv_846e626d74d3.aspx"
+  },
+  {
+    "id": "deng-guan-que-lou",
+    "title": "登鹳雀楼",
+    "author": "王之涣",
+    "dynasty": "唐",
+    "lines": ["白日依山尽，", "黄河入海流。", "欲穷千里目，", "更上一层楼。"],
+    "source_url": "https://www.guwendao.net/shiwenv_c90ff9ea5a71.aspx"
+  },
+  {
+    "id": "feng-qiao-ye-bo",
+    "title": "枫桥夜泊",
+    "author": "张继",
+    "dynasty": "唐",
+    "lines": ["月落乌啼霜满天，", "江枫渔火对愁眠。", "姑苏城外寒山寺，", "夜半钟声到客船。"],
+    "source_url": "https://www.guwendao.net/shiwenv_6fb73f607ad3.aspx"
+  },
+  {
+    "id": "jue-ju-huang-li",
+    "title": "绝句",
+    "author": "杜甫",
+    "dynasty": "唐",
+    "lines": ["两个黄鹂鸣翠柳，", "一行白鹭上青天。", "窗含西岭千秋雪，", "门泊东吴万里船。"],
+    "source_url": "https://www.guwendao.net/shiwenv_549473b5211c.aspx"
+  },
+  {
+    "id": "san-qu-dao-zhong",
+    "title": "三衢道中",
+    "author": "曾几",
+    "dynasty": "宋",
+    "lines": ["梅子黄时日日晴，", "小溪泛尽却山行。", "绿阴不减来时路，", "添得黄鹂四五声。"],
+    "source_url": "https://www.guwendao.net/shiwenv_fbbd80710c5e.aspx"
+  },
+  {
+    "id": "lu-zhai",
+    "title": "鹿柴",
+    "author": "王维",
+    "dynasty": "唐",
+    "lines": ["空山不见人，", "但闻人语响。", "返景入深林，", "复照青苔上。"],
+    "source_url": "https://www.guwendao.net/shiwenv_e9b1a8b4def0.aspx"
+  },
+  {
+    "id": "you-yuan-bu-zhi",
+    "title": "游园不值",
+    "author": "叶绍翁",
+    "dynasty": "宋",
+    "lines": ["应怜屐齿印苍苔，", "小扣柴扉久不开。", "春色满园关不住，", "一枝红杏出墙来。"],
+    "source_url": "https://www.guwendao.net/shiwenv_a31b957aba53.aspx"
+  },
+  {
+    "id": "wang-lu-shan-pu-bu",
+    "title": "望庐山瀑布",
+    "author": "李白",
+    "dynasty": "唐",
+    "lines": ["日照香炉生紫烟，", "遥看瀑布挂前川。", "飞流直下三千尺，", "疑是银河落九天。"],
+    "source_url": "https://www.guwendao.net/shiwenv_62802abab937.aspx"
+  },
+  {
+    "id": "cun-wan",
+    "title": "村晚",
+    "author": "雷震",
+    "dynasty": "宋",
+    "lines": ["草满池塘水满陂，", "山衔落日浸寒漪。", "牧童归去横牛背，", "短笛无腔信口吹。"],
+    "source_url": "https://www.guwendao.net/shiwenv_be04bba6288c.aspx"
+  },
+  {
+    "id": "wen-liu-shi-jiu",
+    "title": "问刘十九",
+    "author": "白居易",
+    "dynasty": "唐",
+    "lines": ["绿蚁新醅酒，", "红泥小火炉。", "晚来天欲雪，", "能饮一杯无？"],
+    "source_url": "https://www.guwendao.net/shiwenv_d09fef17613b.aspx"
+  },
+  {
+    "id": "xia-ri-jue-ju",
+    "title": "夏日绝句",
+    "author": "李清照",
+    "dynasty": "宋",
+    "lines": ["生当作人杰，", "死亦为鬼雄。", "至今思项羽，", "不肯过江东。"],
+    "source_url": "https://www.guwendao.net/shiwenv_e4cd80aceb52.aspx"
+  },
+  {
+    "id": "mu-jiang-yin",
+    "title": "暮江吟",
+    "author": "白居易",
+    "dynasty": "唐",
+    "lines": ["一道残阳铺水中，", "半江瑟瑟半江红。", "可怜九月初三夜，", "露似真珠月似弓。"],
+    "source_url": "https://www.guwendao.net/shiwenv_0daa9748bcb5.aspx"
+  },
+  {
+    "id": "xiao-chu-jing-ci-si-song-lin-zi-fang",
+    "title": "晓出净慈寺送林子方",
+    "author": "杨万里",
+    "dynasty": "宋",
+    "lines": ["毕竟西湖六月中，", "风光不与四时同。", "接天莲叶无穷碧，", "映日荷花别样红。"],
+    "source_url": "https://www.guwendao.net/shiwenv_3ab4125fd0f1.aspx"
+  },
+  {
+    "id": "shan-xing",
+    "title": "山行",
+    "author": "杜牧",
+    "dynasty": "唐",
+    "lines": ["远上寒山石径斜，", "白云生处有人家。", "停车坐爱枫林晚，", "霜叶红于二月花。"],
+    "source_url": "https://www.guwendao.net/shiwenv_3c36881bd247.aspx"
+  },
+  {
+    "id": "fu-rong-lou-song-xin-jian",
+    "title": "芙蓉楼送辛渐",
+    "author": "王昌龄",
+    "dynasty": "唐",
+    "lines": ["寒雨连江夜入吴，", "平明送客楚山孤。", "洛阳亲友如相问，", "一片冰心在玉壶。"],
+    "source_url": "https://www.guwendao.net/shiwenv_f433a64dd504.aspx"
+  },
+  {
+    "id": "yong-liu",
+    "title": "咏柳",
+    "author": "贺知章",
+    "dynasty": "唐",
+    "lines": ["碧玉妆成一树高，", "万条垂下绿丝绦。", "不知细叶谁裁出，", "二月春风似剪刀。"],
+    "source_url": "https://www.guwendao.net/shiwenv_9936770100ef.aspx"
+  },
+  {
+    "id": "bo-chuan-gua-zhou",
+    "title": "泊船瓜洲",
+    "author": "王安石",
+    "dynasty": "宋",
+    "lines": ["京口瓜洲一水间，", "钟山只隔数重山。", "春风又绿江南岸，", "明月何时照我还。"],
+    "source_url": "https://www.guwendao.net/shiwenv_df14e6fd217b.aspx"
+  },
+  {
+    "id": "song-yuan-er-shi-an-xi",
+    "title": "送元二使安西",
+    "author": "王维",
+    "dynasty": "唐",
+    "lines": ["渭城朝雨浥轻尘，", "客舍青青柳色新。", "劝君更尽一杯酒，", "西出阳关无故人。"],
+    "source_url": "https://www.guwendao.net/shiwenv_12a2295aa76b.aspx"
+  },
+  {
+    "id": "si-shi-tian-yuan-za-xing-31",
+    "title": "四时田园杂兴·其三十一",
+    "author": "范成大",
+    "dynasty": "宋",
+    "lines": ["昼出耘田夜绩麻，", "村庄儿女各当家。", "童孙未解供耕织，", "也傍桑阴学种瓜。"],
+    "source_url": "https://www.guwendao.net/shiwenv_9d5e3f5ee21f.aspx"
+  },
+  {
+    "id": "chu-zhou-xi-jian",
+    "title": "滁州西涧",
+    "author": "韦应物",
+    "dynasty": "唐",
+    "lines": ["独怜幽草涧边生，", "上有黄鹂深树鸣。", "春潮带雨晚来急，", "野渡无人舟自横。"],
+    "source_url": "https://www.guwendao.net/shiwenv_f6bd6356c843.aspx"
+  },
+  {
+    "id": "jiang-nan-chun",
+    "title": "江南春",
+    "author": "杜牧",
+    "dynasty": "唐",
+    "lines": ["千里莺啼绿映红，", "水村山郭酒旗风。", "南朝四百八十寺，", "多少楼台烟雨中。"],
+    "source_url": "https://www.guwendao.net/shiwenv_33cbdb2cf9b3.aspx"
+  },
+  {
+    "id": "zhu-li-guan",
+    "title": "竹里馆",
+    "author": "王维",
+    "dynasty": "唐",
+    "lines": ["独坐幽篁里，", "弹琴复长啸。", "深林人不知，", "明月来相照。"],
+    "source_url": "https://www.guwendao.net/shiwenv_4809b5e7a16a.aspx"
+  }
+]
