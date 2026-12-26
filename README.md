@@ -1,13 +1,13 @@
 > [!NOTE]
-> `cyrene.hk` 正在办理备案、解析暂时关闭，很快就回来～ 这段时间请先用新地址：<https://api.昔涟.cn>
+> `昔涟.cn` 正在办理备案、解析暂时关闭，很快就回来～ 这段时间请先用新地址：<https://api.昔涟.cn>
 >
-> `cyrene.hk` is temporarily offline while its ICP filing is in progress — we'll be back soon. Please use <https://api.昔涟.cn> in the meantime.
+> `昔涟.cn` is temporarily offline while its ICP filing is in progress — we'll be back soon. Please use <https://api.昔涟.cn> in the meantime.
 
 # 昔枢 CyreneAPI
 
 昔枢是一个公开、只读的 API：可以查世界时钟、日历、节气和中国大陆天气，也可以换算尺寸、检查配色、处理文本或统计一组数字。
 
-线上长期跑在 **https://api.cyrene.hk**，接口文档与落地页同在这个域名下，打开就能问；
+线上长期跑在 **https://api.xn--8hvv1o.cn**，接口文档与落地页同在这个域名下，打开就能问；
 **不用注册、不用 API Key**，服务本身不种登录态 cookie，也不会记住你是谁。
 
 Rust 单二进制 `xishu`，axum 0.8 + tokio，无数据库、无账号，**只读、无状态**。
